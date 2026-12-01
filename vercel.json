@@ -7,6 +7,7 @@
     "api/*.js": { "maxDuration": 60 }
   },
   "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/driveflow?__driveflowRoute=:path*" },
     { "source": "/((?!api(?:/|$)|assets(?:/|$)|images(?:/|$)|.*\\.[^/]+$).*)", "destination": "/index.html" }
   ],
   "crons": [
