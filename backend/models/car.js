@@ -1,0 +1,45 @@
+﻿import mongoose from 'mongoose'
+
+const carSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true },
+  name: { type: String, required: true },
+  archivedAt: Date,
+  year: Number,
+  category: String,
+  price: { type: Number, required: true, min: 0 },
+  rating: Number,
+  reviews: Number,
+  seats: Number,
+  transmission: { type: String, enum: ['Automatic', 'Manual'] },
+  airConditioning: Boolean,
+  luggageCapacity: Number,
+  fuel: String,
+  badge: String,
+  tone: String,
+  location: String,
+  vendor: { type: String, index: true },
+  photo: String,
+  photoUrl: String,
+  images: [String],
+  assetVersion: { type: Number, select: false },
+  registrationNumber: { type: String, select: false },
+  tripTypes: { type: [String], enum: ['within','between'], default: undefined },
+  pricing: { baseFare: Number, perKm: Number, hourly: Number },
+  maintenance: { type: [{ date: String, kind: String, notes: String, cost: Number }], select: false },
+  driverDailyRate: { type: Number, min: 0, default: 0 },
+  driver: {
+    id: { type: String, unique: true, sparse: true },
+    name: String,
+    vehicleReference: String,
+    illustrative: Boolean,
+  },
+  reservations: [{
+    _id: false,
+    booking: mongoose.Schema.Types.ObjectId,
+    blockId: mongoose.Schema.Types.ObjectId,
+    start: String,
+    end: String,
+  }],
+})
+
+export const Car = mongoose.model('Car', carSchema)

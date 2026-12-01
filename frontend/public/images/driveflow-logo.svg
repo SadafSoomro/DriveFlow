@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="39" viewBox="0 0 184 39">
+  <defs>
+    <linearGradient id="car-blue" x1="0" x2="113" y1="31" y2="4" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0048ff"/>
+      <stop offset="1" stop-color="#00b7ed"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#car-blue)">
+    <path d="M1 36V29c1-7 4-12 12-15l-5-2 18-2C39 4 45 0 60 0c13 0 22 4 30 12l-5 1C78 7 70 4 60 4c-10 0-19 3-27 8l19 1-24 1c-8 1-16 4-19 9l17-3 8 1-25 4c-2 2-2 5-2 8h27l1 2z"/>
+    <path d="M65 13c18-4 36-2 47 4l1 1c-15-5-29-5-48-5z"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700">
+    <text x="51" y="36" fill="#f8f9fd" font-style="italic" textLength="69" lengthAdjust="spacingAndGlyphs">Drive</text>
+    <text x="121" y="36" fill="#00a6ef" textLength="62" lengthAdjust="spacingAndGlyphs">Flow</text>
+  </g>
+</svg>

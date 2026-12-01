@@ -1,0 +1,282 @@
+﻿[
+    {
+        "id":  "toyota-corolla",
+        "name":  "Toyota Corolla",
+        "author":  "EurovisionNim",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2016_Toyota_Corolla_(ZRE172R)_Ascent_sedan_(2017-01-15)_01.jpg"
+    },
+    {
+        "id":  "honda-city",
+        "name":  "Honda City",
+        "author":  "© M 93",
+        "license":  "CC BY-SA 3.0 de",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:Honda_City_1.5_i-VTEC_V_(VIII,_Facelift)_%E2%80%93_f_22032025.jpg"
+    },
+    {
+        "id":  "bmw-5-series",
+        "name":  "BMW 5 Series",
+        "author":  "Alexander-93",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:BMW_G60_520i_1X7A2443.jpg"
+    },
+    {
+        "id":  "toyota-fortuner",
+        "name":  "Toyota Fortuner",
+        "author":  "NZ Car Freak",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2015_Toyota_Fortuner_(New_Zealand).jpg"
+    },
+    {
+        "id":  "suzuki-alto",
+        "name":  "Suzuki Alto",
+        "author":  "Tokumeigakarinoaoshima",
+        "license":  "CC0",
+        "licenseUrl":  "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:Suzuki_ALTO_S_(HA36S)_front.JPG"
+    },
+    {
+        "id":  "suzuki-cultus",
+        "name":  "Suzuki Cultus",
+        "author":  "TTTNIS",
+        "license":  "CC0",
+        "licenseUrl":  "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:2nd_generation_Suzuki_Cultus.jpg"
+    },
+    {
+        "id":  "toyota-yaris",
+        "name":  "Toyota Yaris",
+        "author":  "M.rJirapat",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2017_Toyota_Yaris_ATIV_1.2_G_Front_(cropped).jpg"
+    },
+    {
+        "id":  "kia-sportage",
+        "name":  "Kia Sportage",
+        "author":  "LuvsMG481",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2025_Kia_Sportage_S_front_only.jpg"
+    },
+    {
+        "id":  "kia-picanto",
+        "name":  "Kia Picanto",
+        "author":  "Vauxford",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2018_Kia_Picanto_3_Automatic_1.2_Front.jpg"
+    },
+    {
+        "id":  "suzuki-wagon-r",
+        "name":  "Suzuki Wagon R",
+        "author":  "RichardSummersault",
+        "license":  "CC0",
+        "licenseUrl":  "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:Suzuki_Karimun_Wagon_R_(Front),_Jakarta,_Indonesia.jpg"
+    },
+    {
+        "id":  "toyota-passo",
+        "name":  "Toyota Passo",
+        "author":  "User3204",
+        "license":  "CC BY 2.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by/2.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2010_Toyota_Passo_(49882338428).jpg"
+    },
+    {
+        "id":  "honda-civic",
+        "name":  "Honda Civic",
+        "author":  "© M 93",
+        "license":  "CC BY-SA 3.0 de",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:Honda_Civic_e-HEV_Sport_(XI)_%E2%80%93_f_30062024.jpg"
+    },
+    {
+        "id":  "hyundai-elantra",
+        "name":  "Hyundai Elantra",
+        "author":  "Cutlass",
+        "license":  "CC0",
+        "licenseUrl":  "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:2023_Hyundai_Elantra_Limited_in_Silver,_front_left,_04-04-2026.jpg"
+    },
+    {
+        "id":  "hyundai-sonata",
+        "name":  "Hyundai Sonata",
+        "author":  "MercurySable99",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2024_Hyundai_Sonata_SEL,_front_right.jpg"
+    },
+    {
+        "id":  "hyundai-tucson",
+        "name":  "Hyundai Tucson",
+        "author":  "© M 93",
+        "license":  "CC BY-SA 3.0 de",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_1.6_T-GDI_PHEV_Prime_(IV)_%E2%80%93_f_05072025.jpg"
+    },
+    {
+        "id":  "haval-h6",
+        "name":  "Haval H6",
+        "author":  "Zotyefan",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:Haval_H6_III_IMG001_(cropped).jpg"
+    },
+    {
+        "id":  "mg-hs",
+        "name":  "MG HS",
+        "author":  "© M 93",
+        "license":  "CC BY-SA 3.0 de",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:MG_HS_Hybrid%2B_Luxury_(II)_%E2%80%93_f_12032026.jpg"
+    },
+    {
+        "id":  "mercedes-e-class",
+        "name":  "Mercedes-Benz E-Class",
+        "author":  "Alexander-93",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_W214_1X7A1841.jpg"
+    },
+    {
+        "id":  "lexus-es",
+        "name":  "Lexus ES",
+        "author":  "Alexander Migl",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:Lexus_ES_350_(GSZ10)_IMG_4332.jpg"
+    },
+    {
+        "id":  "audi-a6",
+        "name":  "Audi A6",
+        "author":  "Alexander-93",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:Audi_A6_C9_IAA_2025_DSC_1920.jpg"
+    },
+    {
+        "id":  "mercedes-s-class",
+        "name":  "Mercedes-Benz S-Class",
+        "author":  "Alexander Migl",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2026_Mercedes-Benz_V223_IMG_7632.jpg"
+    },
+    {
+        "id":  "suzuki-swift",
+        "name":  "Suzuki Swift",
+        "author":  "Alexander-93",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:Suzuki_Swift_(2024)_hybrid_DSC_6076.jpg"
+    },
+    {
+        "id":  "honda-fit",
+        "name":  "Honda Fit",
+        "author":  "© M 93",
+        "license":  "CC BY-SA 3.0 de",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:Honda_Jazz_Hybrid_Executive_(IV)_%E2%80%93_f_18102020.jpg"
+    },
+    {
+        "id":  "nissan-note",
+        "name":  "Nissan Note",
+        "author":  "TTTNIS",
+        "license":  "CC0",
+        "licenseUrl":  "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:2020-2024_Nissan_Note_S.jpg"
+    },
+    {
+        "id":  "daihatsu-mira",
+        "name":  "Daihatsu Mira",
+        "author":  "TTTNIS",
+        "license":  "CC0",
+        "licenseUrl":  "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:7th_generation_Daihatsu_Mira_01.jpg"
+    },
+    {
+        "id":  "toyota-prius",
+        "name":  "Toyota Prius",
+        "author":  "© M 93",
+        "license":  "CC BY-SA 3.0 de",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:Toyota_Prius_2.0_HEV_Limited_(V)_%E2%80%93_f_18112022.jpg"
+    },
+    {
+        "id":  "toyota-aqua",
+        "name":  "Toyota Aqua",
+        "author":  "OSX",
+        "license":  "Public domain",
+        "licenseUrl":  null,
+        "source":  "https://commons.wikimedia.org/wiki/File:2012_Toyota_Prius_c_(NHP10R)_hatchback_(2015-07-03)_01.jpg"
+    },
+    {
+        "id":  "toyota-corolla-cross",
+        "name":  "Toyota Corolla Cross Hybrid",
+        "author":  "Alex Neman",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2020_Toyota_Corolla_Cross_1.8_Hybrid_(front),_West_Surabaya.jpg"
+    },
+    {
+        "id":  "byd-atto-3",
+        "name":  "BYD Atto 3",
+        "author":  "Alexander Migl",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:BYD_Atto_3_1X7A6491.jpg"
+    },
+    {
+        "id":  "kia-niro",
+        "name":  "Kia Niro Hybrid",
+        "author":  "Alexander Migl",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2026_Kia_Niro_(SG2)_Hybrid_Auto_Zuerich_2026_IMG_8519.jpg"
+    },
+    {
+        "id":  "toyota-hiace",
+        "name":  "Toyota HiAce",
+        "author":  "User 3204",
+        "license":  "CC BY 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2020_Toyota_HiAce_(front).jpg"
+    },
+    {
+        "id":  "kia-carnival",
+        "name":  "Kia Carnival",
+        "author":  "MercurySable99",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2025_Kia_Carnival_Hybrid_EX,_front_right,_10-12-2025.jpg"
+    },
+    {
+        "id":  "hyundai-staria",
+        "name":  "Hyundai Staria",
+        "author":  "Alexander Migl",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:Hyundai_Staria_1X7A0321.jpg"
+    },
+    {
+        "id":  "suzuki-every",
+        "name":  "Suzuki Every",
+        "author":  "TTTNIS",
+        "license":  "CC0",
+        "licenseUrl":  "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source":  "https://commons.wikimedia.org/wiki/File:Suzuki_Every_DA17V_PA_Limited.jpg"
+    },
+    {
+        "id":  "toyota-sienna",
+        "name":  "Toyota Sienna",
+        "author":  "Kevauto",
+        "license":  "CC BY-SA 4.0",
+        "licenseUrl":  "https://creativecommons.org/licenses/by-sa/4.0",
+        "source":  "https://commons.wikimedia.org/wiki/File:2021_Toyota_Sienna_XLE_Hybrid,_front_12.21.21.jpg"
+    }
+]
