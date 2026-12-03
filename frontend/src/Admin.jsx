@@ -6,7 +6,7 @@ import { ResourceStatus, SiteContext } from './App'
 import { api, useResource } from './api'
 import { cities, money } from '../../shared/data.js'
 
-const tabs = [
+export const adminSections = [
   ['overview','Overview',Gauge], ['bookings','Bookings',ClipboardList], ['fleet','Fleet & Drivers',CarFront],
   ['vendors','Vendors',Store], ['customers','Customers & Access',Users], ['payments','Payments & Refunds',CreditCard],
   ['payouts','Vendor Payouts',CreditCard], ['support','Support Tickets',Headset], ['reviews','Reviews',Star], ['audit','Audit Log',Activity],
@@ -20,11 +20,11 @@ const pkr = amount => 'PKR ' + money(amount || 0)
 export function Admin() {
   const { section = 'overview' } = useParams()
   const { user } = useContext(SiteContext)
-  const tab = tabs.find(([key]) => key === section)
+  const tab = adminSections.find(([key]) => key === section)
   if (!user?.isAdmin) return <main className="wrap page"><h1>Administrator access required</h1><Link to="/">Return to DriveFlow</Link></main>
   if (!tab) return <Navigate to="/admin" replace/>
   return <main className="admin-layout">
-    <DashboardNavigation basePath="/admin" title="Admin" sections={tabs}/>
+    <DashboardNavigation basePath="/admin" title="Admin" sections={adminSections}/>
     <div className="admin-main">
       <div className="admin-heading"><h1>{tab[1]}</h1><span>{user.name}</span></div>
       {section === 'overview' ? <Overview/> : <Records key={section} section={section}/>}

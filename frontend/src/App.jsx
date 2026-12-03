@@ -1,21 +1,22 @@
+import { AvailabilityFilter } from './AvailabilityFilter'
 import { imageUrl } from './images'
 import { VehicleDetails } from './VehicleDetails'
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams, useParams } from 'react-router-dom'
-import { ArrowRight, Bell, ChevronDown, CircleHelp, Handshake, House, Mail, CalendarDays, CarFront, CheckCircle2, ChevronLeft, ChevronRight, Crown, Fuel, Headset, Heart, MapPin, Menu, Search, ShieldCheck, Store, Tag, UserRound, BusFront, X, Zap } from 'lucide-react'
+import { ArrowRight, ChevronDown, CircleHelp, Handshake, House, Mail, CalendarDays, CarFront, CheckCircle2, Clock, ChevronLeft, ChevronRight, Crown, Fuel, FileText, Headset, Heart, MapPin, Menu, MessageCircle, Search, Settings, ShieldCheck, Star, Store, Tag, UserRound, BusFront, X, Zap } from 'lucide-react'
 import { cities, money } from '../../shared/data.js'
 import { api, useResource } from './api'
 import { pakistanDate, rentalAreas, rentalLocation, tripSchedule, availabilityWindow } from '../../shared/rental.js'
 import { Booking, BookingResult, Account, Auth, Info, PasswordRecovery, VerifyEmail, VendorProfile } from './views'
 import { HomeSections, HomeFooter } from './HomeSections'
-import { Admin } from './Admin'
-import { VendorDashboard } from './VendorDashboard'
+import { Admin, adminSections } from './Admin'
+import { VendorDashboard, vendorSections } from './VendorDashboard'
+import { DashboardLinks } from './DashboardNavigation'
 import { HomeChatWidget } from './Assistant'
 import { PhotoCredits } from './PhotoCredits'
 
 export const SiteContext = createContext()
 const categories = [['All Cars', CarFront], ['Economy', CarFront], ['Sedan', CarFront], ['SUV', CarFront], ['Luxury', Crown], ['Hatchback', CarFront], ['Hybrid / Electric', Zap], ['Van / MPV', BusFront]]
-const benefits = [[CarFront,'Wide Car Selection','Economy to Luxury'],[Tag,'Transparent Pricing','No hidden charges'],[CalendarDays,'Flexible Rentals','Hourly, Daily, Weekly & Monthly'],[ShieldCheck,'Secure & Safe','Secure booking and document handling'],[MapPin,'Multiple Locations','Pick up & drop off anywhere']]
 const steps = [[Search,'Search & Compare','Find the right car from multiple vendors.'],[CalendarDays,'Book Instantly','Choose dates and pickup and drop-off locations.'],[CarFront,'Pick Up & Drive','Collect your car or get it delivered to you.'],[CheckCircle2,'Return & Review','Return the car and share your experience.']]
 export function Logo() {
   return <Link className="logo" to="/" aria-label="DriveFlow home"><img src={imageUrl('driveflow-logo.svg')} width="184" height="39" alt=""/></Link>
@@ -26,11 +27,14 @@ function Header() {
   const { user, signOut } = useContext(SiteContext)
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const customerMenu = Boolean(user && !user.vendorSlug)
   const drawer = React.useRef(null)
   const accountPath = user?.vendorSlug ? '/vendor' : '/account/profile'
   const accountLabel = user?.vendorSlug ? 'Vendor Dashboard' : 'My Account'
-  const statusPage = pathname.startsWith('/booking-result/')
-  const vendorPage = pathname === '/vendors' || pathname.startsWith('/vendors/')
+  const adminPage = user?.isAdmin && /^\/admin(?:\/|$)/.test(pathname)
+  const vendorPage = user?.vendorSlug && /^\/vendor(?:\/|$)/.test(pathname)
+  const dashboard = adminPage ? { basePath: '/admin', title: 'Admin', sections: adminSections }
+    : vendorPage ? { basePath: '/vendor', title: 'Vendor', sections: vendorSections(user.vendorRole) } : null
 
   useEffect(() => { setMenuOpen(false) }, [pathname])
   useEffect(() => {
@@ -39,40 +43,43 @@ function Header() {
     else if (!menuOpen && dialog.open) dialog.close()
   }, [menuOpen])
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 761px)')
+    const desktop = window.matchMedia('(min-width: 901px)')
     function closeOnDesktop(event) { if (event.matches) setMenuOpen(false) }
     desktop.addEventListener('change', closeOnDesktop)
     return () => desktop.removeEventListener('change', closeOnDesktop)
   }, [])
 
-  const navigation = mainLinks.map(([name,to,Icon]) => <NavLink key={to} to={to} end={to !== '/vendors'} onClick={() => setMenuOpen(false)}><Icon size={15} aria-hidden="true"/>{name}</NavLink>)
+  const navigation = mainLinks.map(([name,to,Icon]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenuOpen(false)}><Icon size={15} aria-hidden="true"/>{name}</NavLink>)
   const accountActions = user ? <>
     {user.isAdmin && <Link className="button outline" to="/admin">Admin Panel</Link>}
     <Link className="button outline" to={accountPath}>{accountLabel}</Link>
     <button className="button" onClick={() => { setMenuOpen(false); signOut() }}>Log Out</button>
   </> : <><Link className="button outline" to="/login">Login</Link><Link className="button" to="/signup">Sign Up</Link></>
 
-  return <header className={'header' + (statusPage ? ' booking-status-navbar' : vendorPage ? ' vendor-nav' : '')}>
+  return <header className="header site-header">
     <div className="wrap navbar">
       <Logo/>
       <button className="mobile-menu-toggle" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={24}/></button>
       <nav aria-label="Main navigation">{navigation}</nav>
-      <div className="nav-actions">{user && statusPage ? <>
-        <Link className="booking-navbar-bell" to="/account/notifications" aria-label="Notifications"><Bell size={22}/></Link>
-        <details className="booking-navbar-account"><summary><span><UserRound size={20}/></span>My Account <ChevronDown size={15}/></summary><div>
-          <Link to={accountPath}>{user.vendorSlug ? accountLabel : 'Profile'}</Link>
-          {user.isAdmin && <Link to="/admin">Admin Panel</Link>}
-          <button type="button" onClick={() => signOut()}>Log Out</button>
-        </div></details>
-      </> : accountActions}</div>
+      <div className="nav-actions">{accountActions}</div>
     </div>
     <dialog id="mobile-navigation" className="mobile-nav-drawer" aria-label="Site menu" ref={drawer} onCancel={event => { event.preventDefault(); setMenuOpen(false) }} onClick={event => { if (event.target === event.currentTarget) setMenuOpen(false) }}>
       <div className="mobile-nav-content">
         <div className="mobile-nav-heading" onClick={event => { if (event.target.closest('a')) setMenuOpen(false) }}><Logo/><button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)}><X size={22}/></button></div>
+        {dashboard && <div className="mobile-dashboard-links">
+          <strong>{dashboard.title} Dashboard</strong>
+          <DashboardLinks {...dashboard} onNavigate={() => setMenuOpen(false)}/>
+        </div>}
         <nav aria-label="Mobile navigation">{navigation}</nav>
+        {customerMenu && <nav className="mobile-account-nav" aria-label="Account navigation">
+          <NavLink to="/account/history" onClick={() => setMenuOpen(false)}><FileText size={17} aria-hidden="true"/> Bookings</NavLink>
+          <NavLink to="/account/settings" onClick={() => setMenuOpen(false)}><Settings size={17} aria-hidden="true"/> Settings</NavLink>
+        </nav>}
         <div className="mobile-nav-actions" onClick={event => { if (event.target.closest('a')) setMenuOpen(false) }}>
-          {user && statusPage && <Link className="button outline" to="/account/notifications"><Bell size={16}/> Notifications</Link>}
-          {accountActions}
+          {customerMenu ? <>
+            {user.isAdmin && <Link className="button outline" to="/admin">Admin Panel</Link>}
+            <button className="button" onClick={() => { setMenuOpen(false); signOut() }}>Log Out</button>
+          </> : accountActions}
         </div>
       </div>
     </dialog>
@@ -81,14 +88,68 @@ function Header() {
 export function CarPhoto({ car, className = '', loading = 'eager' }) {
   return <img className={'car-photo ' + className} src={car.images?.[0] || car.photoUrl || imageUrl(car.photo ? car.photo + '.jpg' : 'driveflow-logo.svg')} referrerPolicy="no-referrer" alt={car.name} loading={loading} decoding="async"/>
 }
-export function Card({ car, tripSearch, comparison }) {
+export function Card({ car, tripSearch }) {
   const { user, toggleFavorite } = useContext(SiteContext)
   const { search: currentSearch } = useLocation()
   const search = tripSearch || currentSearch
   const [error, setError] = useState('')
   const saved = Boolean(user?.favorites.includes(car.id))
-  return <article className="car-card"><div className="card-media"><Link to={'/cars/' + car.id + search}><CarPhoto car={car} loading="lazy"/></Link><span className={'badge ' + car.tone}>{car.badge}</span><button className={'favorite ' + (saved ? 'saved' : '')} aria-label={saved ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={saved} onClick={()=>{setError('');toggleFavorite(car.id, !saved).catch(error=>setError(error.message))}}><Heart size={20}/></button></div><div className="card-body"><div><Link className="car-name" to={'/cars/' + car.id + search}>{car.name}</Link><div className="rating">{car.reviews ? <><b>★</b> {car.rating} <span>({car.reviews} reviews)</span></> : <span>No reviews yet</span>}</div><div className="specs"><span><UserRound/> {car.seats} Seats</span><span><CarFront/> {car.transmission || 'Transmission unlisted'}</span><span><Fuel/> {car.fuel}</span></div></div><div className="card-action"><div>PKR <strong>{money(car.price)}</strong> /day</div><Link className="button small" to={'/booking/' + car.id + search}>Book Now <ArrowRight size={14}/></Link></div></div>{car.vendorVerified && <span className="verified-vendor"><ShieldCheck size={15}/> Verified Vendor</span>}{comparison && <label className="compare-option"><input type="checkbox" checked={comparison.ids.includes(car.id)} disabled={comparison.ids.length >= 3 && !comparison.ids.includes(car.id)} onChange={()=>comparison.toggle(car.id)}/> Compare</label>}{error && <p className="card-error" role="alert">{error}</p>}</article>
+  return <article className="car-card">
+    <div className="card-media">
+      <Link to={'/cars/' + car.id + search}><CarPhoto car={car} loading="lazy"/></Link>
+      {(car.badge || car.category) && <span className={'badge ' + (car.tone || 'blue')}>{car.badge || car.category}</span>}
+      <button type="button" className={'favorite ' + (saved ? 'saved' : '')} aria-label={saved ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={saved} onClick={()=>{setError('');toggleFavorite(car.id, !saved).catch(error=>setError(error.message))}}><Heart size={20}/></button>
+    </div>
+    <div className="card-body">
+      <div className="card-summary">
+        <Link className="car-name" to={'/cars/' + car.id + search}>{car.name}</Link>
+        <span className="card-price">PKR <strong>{money(car.price)}</strong><span> /day</span></span>
+      </div>
+      <div className="specs"><span><UserRound/> {car.seats} Seats</span><span><CarFront/> {car.transmission || 'Transmission unlisted'}</span><span><Fuel/> {car.fuel}</span></div>
+      {(car.reviews || car.vendorVerified) ? <div className="card-details">
+        {car.reviews > 0 && <span className="rating"><b aria-hidden="true">?</b> {car.rating} <span>({car.reviews} reviews)</span></span>}
+        {car.vendorVerified && <span className="verified-vendor"><ShieldCheck size={14}/> Verified Vendor</span>}
+      </div> : null}
+      <Link className="button card-book" to={'/booking/' + car.id + search}>Book Now <ArrowRight size={15}/></Link>
+    </div>
+    {error && <p className="card-error" role="alert">{error}</p>}
+  </article>
 }
+function TripSelect({ label, icon: Icon, name, value, options, onChange, required, disabled, placeholder }) {
+  const dialog = React.useRef(null)
+  const mobile = () => window.matchMedia('(max-width: 760px)').matches
+  const open = () => { if (!dialog.current.open) dialog.current.showModal() }
+  return <div className="search-field trip-select">
+    <div className="trip-select-content">
+      <div className="trip-field-label"><Icon size={15} aria-hidden="true"/>{label}</div>
+      <select aria-label={label} name={name} value={value} required={required} disabled={disabled}
+        onChange={event => onChange(event.target.value)} onInvalid={event => {
+          if (mobile()) {
+            event.preventDefault()
+            if (!document.querySelector('.trip-select-dialog[open]')) open()
+          }
+        }}>
+        {placeholder && <option value="">{placeholder}</option>}
+        {options.map(option => <option key={option}>{option}</option>)}
+      </select>
+      <button type="button" className="trip-select-trigger" aria-label={label + ': ' + (value || placeholder)} aria-haspopup="dialog" disabled={disabled} onClick={open}>
+        <span>{value || placeholder}</span><ChevronDown size={15}/>
+      </button>
+      <dialog ref={dialog} className="trip-select-dialog" aria-label={label} onClick={event => {
+        if (event.target === event.currentTarget) dialog.current.close()
+      }}>
+        <div className="trip-select-sheet">
+          <header><strong>{label}</strong><button type="button" aria-label="Close options" onClick={() => dialog.current.close()}><X size={20}/></button></header>
+          <ul>{options.map(option => <li key={option}><button type="button" aria-pressed={option === value} onClick={() => {
+            onChange(option)
+            dialog.current.close()
+          }}>{option}</button></li>)}</ul>
+        </div>
+      </dialog>
+    </div>
+  </div>
+}
+
 function SearchBox({ onTripChange }) {
   const navigate = useNavigate()
   const [within, setWithin] = useState(false)
@@ -97,9 +158,10 @@ function SearchBox({ onTripChange }) {
   const [pickupArea, setPickupArea] = useState('')
   const [dropoffArea, setDropoffArea] = useState('')
   const [edited, setEdited] = useState(false)
+  const [searchCategory, setSearchCategory] = useState('All Cars')
   const [pickupDate, setPickupDate] = useState(() => pakistanDate(1))
   const returnCity = within ? pickup : dropoff
-  const trip = '?' + new URLSearchParams({ location: pickup, pickup, return: returnCity, pickupArea, dropoffArea, ...(!within ? { start: pickupDate } : {}), mode: 'With Driver' })
+  const trip = '?' + new URLSearchParams({ location: pickup, pickup, return: returnCity, pickupArea, dropoffArea, ...(searchCategory !== 'All Cars' ? { category: searchCategory } : {}), ...(within ? { tripType: 'within' } : { start: pickupDate }), mode: 'With Driver' })
   useEffect(() => { onTripChange(edited ? trip : '') }, [edited, trip, onTripChange])
   function chooseTrip(next) {
     if (next === within) { setEdited(true); return }
@@ -115,15 +177,23 @@ function SearchBox({ onTripChange }) {
     if (city === dropoff) setDropoff(cities.find(item => item !== city))
   }
   return <form className="search-box" onChange={()=>setEdited(true)} onSubmit={event=>{event.preventDefault(); navigate('/cars' + trip)}}>
-    <div className="search-tabs"><button type="button" className={within ? 'button' : 'button muted'} aria-pressed={within} onClick={()=>chooseTrip(true)}><MapPin size={22}/>Within City</button><button type="button" className={within ? 'button muted' : 'button'} aria-pressed={!within} onClick={()=>chooseTrip(false)}><CarFront size={22}/>City to City</button></div>
-    <div className="search-panel"><div className="vendor-note"><UserRound size={17}/> All rentals include a driver</div><div className="search-fields trip-locations">
-      <label className="search-field"><MapPin/><span>Pickup City<select name="location" value={pickup} onChange={e=>changePickup(e.target.value)}>{cities.map(city=><option key={city}>{city}</option>)}</select></span></label>
-      <label className="search-field"><MapPin/><span>Pickup Area<select name="pickupArea" value={pickupArea} required onChange={e=>{setPickupArea(e.target.value);if(within&&e.target.value===dropoffArea)setDropoffArea('')}}><option value="">Select area</option>{rentalAreas[pickup].map(area=><option key={area}>{area}</option>)}</select></span></label>
-      <label className="search-field"><MapPin/><span>Drop-off City<select value={returnCity} disabled={within} onChange={e=>{setDropoff(e.target.value);setDropoffArea('')}}>{cities.filter(city=>within ? city===pickup : city!==pickup).map(city=><option key={city}>{city}</option>)}</select></span></label>
-      <label className="search-field"><MapPin/><span>Drop-off Area<select name="dropoffArea" value={dropoffArea} required onChange={e=>setDropoffArea(e.target.value)}><option value="">Select area</option>{rentalAreas[returnCity].filter(area=>!within||area!==pickupArea).map(area=><option key={area}>{area}</option>)}</select></span></label>
-    </div><div className="search-fields">
-      {!within && <label className="search-field"><CalendarDays/><span>Pickup Date<input name="start" type="date" min={pakistanDate()} value={pickupDate} onChange={event=>setPickupDate(event.target.value)} required/></span></label>}
-      <button className="button search-button"><Search size={19}/>Search Cars</button></div></div>
+    <div className="search-top"><div className="search-tabs"><button type="button" className={within ? 'button' : 'button muted'} aria-pressed={within} onClick={()=>chooseTrip(true)}><MapPin size={22}/>Within City</button><button type="button" className={within ? 'button muted' : 'button'} aria-pressed={!within} onClick={()=>chooseTrip(false)}><CarFront size={22}/>City to City</button></div></div>
+    <div className="search-fields home-search-fields" data-trip={within ? 'within' : 'between'} onClick={event => { if (event.target.closest('.trip-select-sheet li button')) setEdited(true) }}>
+      <TripSelect label="Pickup City" icon={MapPin} name="location" value={pickup} options={cities} onChange={changePickup}/>
+      <TripSelect label="Pickup Area" icon={MapPin} name="pickupArea" value={pickupArea} options={rentalAreas[pickup]} placeholder="Select area" required onChange={area=>{
+        setPickupArea(area)
+        if (within && area === dropoffArea) setDropoffArea('')
+      }}/>
+      {!within && <TripSelect label="Drop-off City" icon={MapPin} name="return" value={returnCity} options={cities.filter(city=>city!==pickup)} onChange={city=>{
+        setDropoff(city)
+        setDropoffArea('')
+      }}/>}
+      <TripSelect label="Drop-off Area" icon={MapPin} name="dropoffArea" value={dropoffArea} options={rentalAreas[returnCity].filter(area=>!within||area!==pickupArea)} placeholder="Select area" required onChange={setDropoffArea}/>
+      {!within && <label className="search-field trip-date"><span className="trip-field-label"><CalendarDays size={15} aria-hidden="true"/>Pickup Date</span><input name="start" type="date" min={pakistanDate()} value={pickupDate} onChange={event=>setPickupDate(event.target.value)} required/></label>}
+      <TripSelect label="Category" icon={Tag} name="category" value={searchCategory} options={categories.map(([name])=>name)} onChange={setSearchCategory}/>
+      <span className="vendor-note"><CheckCircle2 size={16}/> All rentals include a driver</span>
+      <button className="button search-button"><Search size={19}/>Search Cars</button>
+    </div>
   </form>
 }
 function CategoryButtons({ selected, onSelect }) {
@@ -141,8 +211,8 @@ export function filterCars(cars, { category, location, sort, fuel = [], maxPrice
   if (sort==='popular') matches.sort((a,b)=>(b.bookings || 0)-(a.bookings || 0)||b.reviews-a.reviews)
   return matches
 }
-function Grid({ inventory, tripSearch, comparison }) {
-  return inventory.length ? <div className="car-grid">{inventory.map(car=><Card key={car.id} car={car} tripSearch={tripSearch} comparison={comparison}/>)}</div> : <p className="empty">No cars match these filters.</p>
+function Grid({ inventory, tripSearch }) {
+  return inventory.length ? <div className="car-grid">{inventory.map(car=><Card key={car.id} car={car} tripSearch={tripSearch}/>)}</div> : <p className="empty">No cars match these filters.</p>
 }
 export function HowSteps() {
   return <div className="how-steps">{steps.map(([Icon,name,description],index)=><div className="how-step" key={name}><span className="step-icon"><Icon size={22}/></span><strong>{index+1}. {name}</strong><p>{description}</p>{index<steps.length-1&&<ArrowRight className="step-arrow" size={20}/>}</div>)}</div>
@@ -160,32 +230,51 @@ export function CustomerReviews({ carId }) {
   if (resource.loading || resource.error) return <ResourceStatus resource={resource}/>
   const reviews = [...(privateReviews.data || []), ...(resource.data || [])]
   if (!reviews.length) return privateReviews.loading ? <ResourceStatus resource={privateReviews}/> : <p className="empty">No customer reviews yet.</p>
+  return <ReviewCards reviews={reviews} fallbackAuthor={user?.name}/>
+}
+
+function ReviewCards({ reviews, fallbackAuthor }) {
   return <div className="customer-reviews">{reviews.map(review => <article className="panel car-review" key={review._id || review.booking}>
-    <header><strong>{review.author || user?.name}</strong><span className="stars" aria-label={review.rating + ' out of 5'}>{'\u2605'.repeat(review.rating)}</span></header>
+    <header className="review-card-heading">
+      <div><strong>{review.author || fallbackAuthor || 'DriveFlow customer'}</strong>
+        {(review.city || review.carName) && <small>{review.city ? <MapPin size={14}/> : <CarFront size={14}/>} {review.city || review.carName}</small>}
+      </div>
+      <span className="review-score" aria-label={review.rating + ' out of 5'}>{Number(review.rating).toFixed(1)} <Star size={16} fill="currentColor" aria-hidden="true"/></span>
+    </header>
+    <div className="review-stars" aria-hidden="true">{[1,2,3,4,5].map(star => <Star key={star} size={19} fill="currentColor" className={star <= review.rating ? 'filled' : undefined}/>)}</div>
     {review.testReview && <small className="status">Test review</small>}
     {review.hiddenAt && <small className="status">Your review &middot; only visible to you here</small>}
-    <p>{review.text}</p><small>{review.carName}{review.createdAt && ' \u00b7 ' + new Date(review.createdAt).toLocaleDateString('en-GB',{dateStyle:'medium'})}</small>
+    <p>{review.text}</p>
   </article>)}</div>
 }
 
-export function Testimonials({ showLink = true }) {
-  return <div className="testimonials"><div className="section-heading"><h2>What Our Customers Say</h2>{showLink && <Link to="/reviews">View All Reviews <ArrowRight size={15}/></Link>}</div><CustomerReviews/></div>
+export function Testimonials({ showLink = true, className }) {
+  const resource = useResource('/reviews')
+  const hasReviews = Boolean(resource.data?.length)
+  return <section className={className} aria-label="Customer reviews"><div className="testimonials">
+    <div className="review-section-heading">
+      <h2><MessageCircle size={30} aria-hidden="true"/> Customer Reviews</h2>
+      <p>{hasReviews ? 'Real experiences from DriveFlow customers.' : 'Share your experience after a completed ride.'}</p>
+    </div>
+    {resource.error || resource.loading ? <ResourceStatus resource={resource}/> : hasReviews ? <><ReviewCards reviews={showLink ? resource.data.slice(0,3) : resource.data}/>{showLink && <Link className="button muted small review-section-action" to="/reviews">View All Reviews <ArrowRight size={15}/></Link>}</> : <>
+      <div className="review-topics">
+        {[[Clock,'Pickup','Was your driver on time?'],[CarFront,'Vehicle','Was the car clean and comfortable?'],[MessageCircle,'Communication','Was it easy to coordinate with the vendor?']].map(([Icon,title,question]) =>
+          <article className="panel" key={title}><h3><Icon size={16}/> {title}</h3><p>{question}</p></article>
+        )}
+      </div>
+      <Link className="button muted small review-section-action" to="/account/reviews">Rate a Completed Ride <ArrowRight size={15}/></Link>
+    </>}
+  </div></section>
 }
 function Home() {
   const [tripSearch, setTripSearch] = useState('')
   const { cars, fleet } = useContext(SiteContext)
   const localCars = cars.filter(car => ['suzuki-alto', 'suzuki-cultus', 'toyota-yaris', 'kia-sportage'].includes(car.id))
   const [category,setCategory]=useState('All Cars'), [location,setLocation]=useState(''), [sort,setSort]=useState('popular')
-  return <><main><section className="hero"><div className="hero-photo"/><div className="wrap hero-content"><h1>Rent the Perfect Car<br/> for Any Journey</h1><p>Compare cars from trusted rental companies, book instantly,<br className="desktop"/> and drive with confidence.</p><div className="trust">{[[ShieldCheck,'Local Rental Vendors'],[CalendarDays,'Instant Booking'],[Headset,'24/7 Support']].map(([Icon,label])=><span key={label}><Icon size={27}/>{label}</span>)}</div><SearchBox onTripChange={setTripSearch}/><div className="benefits">{benefits.map(([Icon,title,description])=><div key={title}><Icon size={34}/><span><strong>{title}</strong><small>{description}</small></span></div>)}</div></div></section><section className="wrap inventory"><div className="section-heading"><h2>Browse by Category</h2><Link to={'/cars' + tripSearch}>View All Categories <ArrowRight size={15}/></Link></div><CategoryButtons selected={category} onSelect={setCategory}/><div className="section-heading featured-heading"><h2>{category === 'All Cars' ? 'Featured Cars' : category}</h2><SortControls {...{location,setLocation,sort,setSort}}/></div>{fleet.loading || fleet.error ? <ResourceStatus resource={fleet}/> : <Grid tripSearch={tripSearch} inventory={filterCars(cars,{category,location,sort}).slice(0,category==='All Cars'?4:6)}/>}</section><section className="home-bottom"><div className="wrap bottom-grid"><div><h2>How <em>DriveFlow</em> Works</h2><p>Renting a car is simple, fast, and fully online.</p><HowSteps/></div><Testimonials/></div></section>{localCars.length > 0 && <section className="wrap home-section" aria-labelledby="pakistani-fleet"><div className="section-heading"><h2 id="pakistani-fleet">Popular Cars in Pakistan</h2><Link to={'/cars' + tripSearch}>Browse Full Fleet <ArrowRight size={15}/></Link></div><Grid tripSearch={tripSearch} inventory={localCars}/></section>}<HomeSections/></main><HomeChatWidget/></>
+  return <><main className="home-page"><section className="hero"><div className="hero-photo"/><div className="wrap hero-content"><div className="home-hero-copy"><h1>Rent the Right Car<br/> for Your <em>Next Trip</em></h1><p>Flexible car rentals across Pakistan.</p><ul className="home-hero-highlights"><li><ShieldCheck size={16}/> Verified Vendors</li><li><CalendarDays size={16}/> Flexible Bookings</li><li><Headset size={16}/> 24/7 Support</li></ul></div><SearchBox onTripChange={setTripSearch}/></div></section><section className="wrap inventory"><div className="section-heading"><h2>Browse by Category</h2><Link to={'/cars' + tripSearch}>View All Categories <ArrowRight size={15}/></Link></div><CategoryButtons selected={category} onSelect={setCategory}/><div className="section-heading featured-heading"><h2>{category === 'All Cars' ? 'Featured Cars' : category}</h2><SortControls {...{location,setLocation,sort,setSort}}/></div>{fleet.loading || fleet.error ? <ResourceStatus resource={fleet}/> : <Grid tripSearch={tripSearch} inventory={filterCars(cars,{category,location,sort}).slice(0,category==='All Cars'?4:6)}/>}</section><section className="wrap home-how" aria-labelledby="home-how-title"><h2 id="home-how-title">How <em>DriveFlow</em> Works</h2><HowSteps/></section>{localCars.length > 0 && <section className="wrap home-section" aria-labelledby="pakistani-fleet"><div className="section-heading"><h2 id="pakistani-fleet">Popular Cars in Pakistan</h2><Link to={'/cars' + tripSearch}>Browse Full Fleet <ArrowRight size={15}/></Link></div><Grid tripSearch={tripSearch} inventory={localCars}/></section>}<HomeSections/><Testimonials className="wrap home-section home-reviews"/></main><HomeChatWidget/></>
 }
 function Listing() {
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const { cars, recentlyViewed } = useContext(SiteContext)
-  const [compareIds, setCompareIds] = useState([])
-  const comparison = {
-    ids: compareIds,
-    toggle: id => setCompareIds(current => current.includes(id) ? current.filter(item => item !== id) : current.length < 3 ? [...current, id] : current),
-  }
   const [params,setParams]=useSearchParams()
   const category=params.get('category')||'All Cars', location=params.get('location')||'', sort=params.get('sort')||'popular', fuel=params.getAll('fuel'), maxPrice=Number(params.get('maxPrice'))||50000
   const update=(key,value)=>setParams(previous=>{const next=new URLSearchParams(previous);next.delete(key);for(const item of [].concat(value).filter(Boolean)) next.append(key,item);return next})
@@ -210,17 +299,16 @@ function Listing() {
   if (availability) for (const [key, value] of Object.entries(availability)) query.set(key, value)
   const fleet = useResource('/cars?' + query)
   const inventory=filterCars(fleet.data || [], {category,location,sort,fuel,maxPrice,seats:Number(params.get('seats')),transmission:params.get('transmission'),ac:params.get('ac')==='1',bags:Number(params.get('bags'))})
-  return <main className="wrap page listing"><div className="browse-heading"><h1>Find a Rental Car</h1><p>Compare cars by location, category, and daily rate.</p>{hasTrip && <p className="trip-summary"><strong>{tripPickup === tripReturn ? 'Within City' : 'City to City'}</strong> · {rentalLocation(tripPickup, params.get('pickupArea'))} <ArrowRight size={15}/> {rentalLocation(tripReturn, params.get('dropoffArea'))}</p>}</div><aside className="panel filters"><div className="section-heading"><h3 className="filters-desktop-title">Filters</h3><button type="button" className="filters-toggle" aria-expanded={filtersOpen} aria-controls="listing-filter-options" onClick={() => setFiltersOpen(open => !open)}>Filters <ChevronDown size={17}/></button><button type="button" className="text-button" onClick={resetFilters}>Reset</button></div><div className="listing-filter-options" id="listing-filter-options" data-expanded={filtersOpen}><fieldset><legend>Car Type</legend>{categories.map(([label])=><label key={label}><input type="radio" name="category" checked={category===label} onChange={()=>update('category',label==='All Cars'?'':label)}/> {label}</label>)}</fieldset><fieldset><legend>Price per day</legend><label>Up to PKR {money(maxPrice)}<input className="price-filter" aria-label="Maximum daily price" type="range" min="1000" max="50000" step="500" value={maxPrice} onChange={e=>update("maxPrice",e.target.value)}/></label></fieldset><AdvancedCarFilters params={params} update={update}/><fieldset><legend>Fuel Type</legend>{['Petrol','Diesel','Hybrid','Electric'].map(type=><label key={type}><input type="checkbox" checked={fuel.includes(type)} onChange={()=>update('fuel',fuel.includes(type)?fuel.filter(item=>item!==type):[...fuel,type])}/> {type}</label>)}</fieldset><button type="button" className="button filters-done" onClick={() => setFiltersOpen(false)}>Show {inventory.length} Cars</button></div></aside><section><AvailabilityFilter key={availabilityDate + '/' + availabilityTime} date={availabilityDate} time={availabilityTime} onApply={(date,time)=>setParams(previous=>{const next=new URLSearchParams(previous);next.set('availableDate',date);next.set('availableTime',time);return next})}/>{compareIds.length > 0 && <CompareCars cars={compareIds.map(id=>cars.find(car=>car.id===id)).filter(Boolean)} remove={comparison.toggle}/>}<div className="section-heading listing-title"><h2>Available Cars ({inventory.length})</h2><SortControls {...{location,sort,setLocation:value=>update('location',value),setSort:value=>update('sort',value)}}/></div>{fleet.loading || fleet.error ? <ResourceStatus resource={fleet}/> : <Grid inventory={inventory} comparison={comparison}/>}<RecentlyViewed ids={recentlyViewed} cars={cars}/></section></main>
+  return <main className="wrap page listing">{hasTrip && <div className="browse-heading"><p className="trip-summary"><strong>{tripPickup === tripReturn ? 'Within City' : 'City to City'}</strong> · {rentalLocation(tripPickup, params.get('pickupArea'))} <ArrowRight size={15}/> {rentalLocation(tripReturn, params.get('dropoffArea'))}</p></div>}<aside className="panel filters"><div className="section-heading"><h3 className="filters-desktop-title">Filters</h3><button type="button" className="filters-toggle" aria-expanded={filtersOpen} aria-controls="listing-filter-options" onClick={() => setFiltersOpen(open => !open)}>Filters <ChevronDown size={17}/></button><button type="button" className="text-button" onClick={resetFilters}>Reset</button></div><div className="listing-filter-options" id="listing-filter-options" data-expanded={filtersOpen}><fieldset><legend>Car Type</legend>{categories.map(([label])=><label key={label}><input type="radio" name="category" checked={category===label} onChange={()=>update('category',label==='All Cars'?'':label)}/> {label}</label>)}</fieldset><fieldset><legend>Price per day</legend><label>Up to PKR {money(maxPrice)}<input className="price-filter" aria-label="Maximum daily price" type="range" min="1000" max="50000" step="500" value={maxPrice} onChange={e=>update("maxPrice",e.target.value)}/></label></fieldset><AdvancedCarFilters params={params} update={update}/><fieldset><legend>Fuel Type</legend>{['Petrol','Diesel','Hybrid','Electric'].map(type=><label key={type}><input type="checkbox" checked={fuel.includes(type)} onChange={()=>update('fuel',fuel.includes(type)?fuel.filter(item=>item!==type):[...fuel,type])}/> {type}</label>)}</fieldset><button type="button" className="button filters-done" onClick={() => setFiltersOpen(false)}>Show {inventory.length} Cars</button></div></aside><section className="listing-results"><AvailabilityFilter key={availabilityDate + '/' + availabilityTime} date={availabilityDate} time={availabilityTime} onApply={(date,time)=>setParams(previous=>{const next=new URLSearchParams(previous);next.set('availableDate',date);next.set('availableTime',time);return next})}/><div className="section-heading listing-title"><h2>Available Cars ({inventory.length})</h2><SortControls {...{location,sort,setLocation:value=>update('location',value),setSort:value=>update('sort',value)}}/></div>{fleet.loading || fleet.error ? <ResourceStatus resource={fleet}/> : <Grid inventory={inventory}/>}</section></main>
 }
 function CarDetails() {
   const { id } = useParams()
-  const { cars, fleet, recordViewed } = useContext(SiteContext)
+  const { cars, fleet } = useContext(SiteContext)
   const [params] = useSearchParams()
   const car = cars.find(item => item.id === id)
-  useEffect(() => { if (car) recordViewed(car.id) }, [car, recordViewed])
   if (fleet.loading || fleet.error) return <main className="wrap page"><ResourceStatus resource={fleet}/></main>
   if (!car) return <Missing/>
-  return <VehicleDetails key={car.id + params.toString()} car={car} cars={cars} params={params}/>
+  return <VehicleDetails key={car.id + params.toString()} car={car} params={params}/>
 }
 function Missing(){return <main className="wrap page"><h1>Page not found</h1><Link className="button" to="/">Back to Home</Link></main>}
 export function App() {
@@ -233,19 +321,8 @@ export function App() {
   const session = useResource('/auth/session')
   const [override, setOverride] = useState(undefined)
   const [notice, setNotice] = useState('')
-  const [recentlyViewed, setRecentlyViewed] = useState(() => {
-    try {
-      const ids = JSON.parse(localStorage.getItem('driveflow-recent-cars') || '[]')
-      return Array.isArray(ids) ? ids.filter(id => typeof id === 'string').slice(0, 6) : []
-    } catch { return [] }
-  })
-  const recordViewed = useCallback(id => setRecentlyViewed(previous => previous[0] === id ? previous : [id, ...previous.filter(item => item !== id)].slice(0, 6)), [])
-  useEffect(() => {
-    try { localStorage.setItem('driveflow-recent-cars', JSON.stringify(recentlyViewed)) } catch {}
-  }, [recentlyViewed])
   const clearAccountState = useCallback(() => {
     setOverride(null)
-    setRecentlyViewed([])
     try { localStorage.removeItem('driveflow-recent-cars') } catch {}
   }, [])
   useEffect(() => {
@@ -279,7 +356,7 @@ export function App() {
       navigate(destination, { replace: true })
     } catch (error) { setNotice(error.message) }
   }
-  return <SiteContext.Provider value={{ cars: fleet.data || [], fleet, session, user, setUser: setOverride, clearDeletedAccount, toggleFavorite, signOut, recentlyViewed, recordViewed }}>{!/^\/(?:admin|vendor)(?:\/|$)/.test(pathname) && <Header/>}{notice && <p className="wrap page-error" role="alert">{notice}</p>}<div className="route-content"><Routes><Route path="/" element={<Home/>}/><Route path="/admin/:section?" element={<RequireAccount><Admin/></RequireAccount>}/><Route path="/assistant" element={<Navigate replace to="/?chat=open"/>}/><Route path="/cars" element={<Listing/>}/><Route path="/cars/:id" element={<CarDetails/>}/><Route path="/booking/:id" element={<RequireAccount customerBooking><Booking/></RequireAccount>}/><Route path="/booking-result/:id" element={<RequireAccount><BookingResult/></RequireAccount>}/><Route path="/account/:section" element={<RequireAccount><Account/></RequireAccount>}/><Route path="/login" element={<Auth mode="login"/>}/><Route path="/signup" element={<Auth mode="signup"/>}/><Route path="/vendor/:section?" element={<RequireAccount><VendorDashboard/></RequireAccount>}/><Route path="/vendors/:slug" element={<VendorProfile/>}/><Route path="/verify-email" element={<VerifyEmail/>}/><Route path="/forgot-password" element={<PasswordRecovery key="forgot"/>}/><Route path="/reset-password" element={<PasswordRecovery key="reset" reset/>}/><Route path="/photo-credits" element={<PhotoCredits/>}/>{['vendors','pricing','contact','how-it-works','reviews'].map(section=><Route key={section} path={'/'+section} element={<Info section={section}/>}/>)}<Route path="*" element={<Missing/>}/></Routes></div>{!/^\/(?:admin|vendor)(?:\/|$)/.test(pathname) && <HomeFooter><Logo/></HomeFooter>}</SiteContext.Provider>
+  return <SiteContext.Provider value={{ cars: fleet.data || [], fleet, session, user, setUser: setOverride, clearDeletedAccount, toggleFavorite, signOut }}><Header/>{notice && <p className="wrap page-error" role="alert">{notice}</p>}<div className="route-content"><Routes><Route path="/" element={<Home/>}/><Route path="/admin/:section?" element={<RequireAccount><Admin/></RequireAccount>}/><Route path="/assistant" element={<Navigate replace to="/?chat=open"/>}/><Route path="/cars" element={<Listing/>}/><Route path="/cars/:id" element={<CarDetails/>}/><Route path="/booking/:id" element={<RequireAccount customerBooking><Booking/></RequireAccount>}/><Route path="/booking-result/:id" element={<RequireAccount><BookingResult/></RequireAccount>}/><Route path="/account/:section" element={<RequireAccount><Account/></RequireAccount>}/><Route path="/login" element={<Auth mode="login"/>}/><Route path="/signup" element={<Auth mode="signup"/>}/><Route path="/vendor/:section?" element={<RequireAccount><VendorDashboard/></RequireAccount>}/><Route path="/vendors/:slug" element={<VendorProfile/>}/><Route path="/verify-email" element={<VerifyEmail/>}/><Route path="/forgot-password" element={<PasswordRecovery key="forgot"/>}/><Route path="/reset-password" element={<PasswordRecovery key="reset" reset/>}/><Route path="/photo-credits" element={<PhotoCredits/>}/>{['vendors','pricing','contact','how-it-works','reviews'].map(section=><Route key={section} path={'/'+section} element={<Info section={section}/>}/>)}<Route path="*" element={<Missing/>}/></Routes></div>{!/^\/(?:admin|vendor)(?:\/|$)/.test(pathname) && <HomeFooter><Logo/></HomeFooter>}</SiteContext.Provider>
 }
 
 function RequireAccount({ children, customerBooking = false }) {
@@ -307,42 +384,4 @@ function AdvancedCarFilters({ params, update }) {
     <label>Minimum bags<select value={params.get('bags') || ''} onChange={event=>update('bags',event.target.value)}><option value="">Any</option>{[1,2,3,4].map(bags=><option key={bags}>{bags}</option>)}</select></label>
     <label><input type="checkbox" checked={params.get('ac') === '1'} onChange={event=>update('ac',event.target.checked ? '1' : '')}/> Air conditioning</label>
   </fieldset>
-}
-
-function AvailabilityFilter({ date, time, onApply }) {
-  return <form className="panel availability-filter" onSubmit={event=>{
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    onApply(fields.get('date'), fields.get('time'))
-  }}>
-    <div><h3>Check Availability</h3><small>Checks a 24-hour window from your selected time (PKT).</small></div>
-    <label>Pickup date<input name="date" type="date" min={pakistanDate()} defaultValue={date || pakistanDate(1)} required/></label>
-    <label>Pickup time<input name="time" type="time" defaultValue={time || '10:00'} required/></label>
-    <button className="button">Check</button>
-    {date && time && <p className="availability-result" role="status">Showing availability for {date} at {time} PKT.</p>}
-  </form>
-}
-
-function CompareCars({ cars, remove }) {
-  const rows = [
-    ['Base daily rate', car => 'PKR ' + money(car.price)],
-    ['Rating', car => car.reviews ? car.rating + ' (' + car.reviews + ' reviews)' : 'No reviews yet'],
-    ['Seats', car => car.seats],
-    ['Transmission', car => car.transmission],
-    ['Air conditioning', car => car.airConditioning === true ? 'Yes' : car.airConditioning === false ? 'No' : null],
-    ['Luggage', car => Number.isInteger(car.luggageCapacity) ? car.luggageCapacity + ' bags' : null],
-    ['Fuel', car => car.fuel],
-  ]
-  return <section className="panel compare-panel" aria-labelledby="comparison-title">
-    <h3 id="comparison-title">Compare Cars ({cars.length}/3)</h3>
-    {cars.length < 2 && <p>Select at least two cars to compare.</p>}
-    <div className="table-scroll" tabIndex={0} role="region" aria-label="Scrollable data table"><table><thead><tr><th scope="col">Feature</th>{cars.map(car=><th scope="col" key={car.id}>{car.name}<button className="text-button" type="button" aria-label={'Remove ' + car.name + ' from comparison'} onClick={()=>remove(car.id)}>Remove</button></th>)}</tr></thead>
-    {cars.length >= 2 && <tbody>{rows.map(([label,value])=><tr key={label}><th scope="row">{label}</th>{cars.map(car=><td key={car.id}>{value(car) ?? 'Unlisted'}</td>)}</tr>)}</tbody>}</table></div>
-  </section>
-}
-
-function RecentlyViewed({ ids, cars }) {
-  const recent = ids.map(id=>cars.find(car=>car.id===id)).filter(Boolean)
-  if (!recent.length) return null
-  return <section className="recently-viewed" aria-labelledby="recent-cars"><h2 id="recent-cars">Recently Viewed Cars</h2><Grid inventory={recent}/></section>
 }

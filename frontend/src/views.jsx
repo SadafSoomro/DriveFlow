@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { loadStripe } from '@stripe/stripe-js/pure'
 
-import { ArrowLeft, ArrowRight, Bell, Building, Building2, ChevronDown, Search, Tag, Zap, CalendarDays, CarFront, Check, ClipboardList, CreditCard, Clock, Copy, Download, Eye, EyeOff, LogIn, Mail, Hourglass, Info as InfoIcon, Play, RefreshCw, Wallet, XCircle, FileText, Headset, Heart, LockKeyhole, MapPin, MessageCircle, ShieldCheck, Store, Star, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bell, Building, Building2, ChevronDown, Search, Tag, Zap, CalendarDays, CarFront, Check, ClipboardList, CreditCard, Clock, Copy, Download, Eye, EyeOff, LogIn, Mail, Info as InfoIcon, RefreshCw, Wallet, XCircle, FileText, Headset, Heart, LockKeyhole, MapPin, MessageCircle, ShieldCheck, Store, Star, UserRound } from 'lucide-react'
 import { Card, CarPhoto, ResourceStatus, SiteContext, HowSteps, Testimonials } from './App'
 import { CustomerRideUpdates, VendorRideControls } from './RideCollaboration'
 import { BookingConversation, canUseRideChat, VendorBookingTools } from './VendorOperations'
@@ -22,10 +22,9 @@ function stripeClient(key) {
   return stripeClients.get(key)
 }
 
-const stages = ['Details', 'Documents', 'Payment', 'Confirmation']
+const stages = ['Rental Details', 'Documents', 'Payment', 'Confirmation']
 const documentTypes = [['cnic-front', 'CNIC Front'], ['cnic-back', 'CNIC Back']]
 const tripLabels = { within: 'Within City', between: 'City to City' }
-const rideTimeline = ['Booking Submitted', 'Awaiting Vendor Confirmation', 'Booking Confirmed', 'Driver On The Way', 'Driver Arrived', 'OTP Verification', 'Ride In Progress', 'Ride Completed', 'Payment Settled', 'Rate Your Experience']
 const vendorRideActions = {
   confirmed: ['en_route', 'Driver On The Way'], en_route: ['arrived', 'Driver Arrived'], arrived: ['otp_verified', 'Verify Ride OTP'],
   otp_verified: ['in_progress', 'Start Ride'], in_progress: ['completed', 'Complete Ride'], completed: ['settled', 'Settle Payment'],
@@ -64,19 +63,6 @@ function Progress({ stage, withinCity = false }) {
   return <ol className="progress">{stages.map((label, index) => withinCity && index === 1 ? null :
     <li key={label} className={stage === index ? 'current' : stage > index ? 'complete' : ''} aria-current={stage === index ? 'step' : undefined}><span>{stage > index ? <Check size={15}/> : index + (withinCity && index > 1 ? 0 : 1)}</span>{label}</li>
   )}</ol>
-}
-
-function Summary({ booking }) {
-  return <aside className="panel summary"><h3>Price Breakdown</h3>
-    <div className="line-item"><span>{booking.fare ? 'Vehicle fare' : 'Rental'}</span><strong>PKR {money(booking.fare?.vehicle ?? booking.days * booking.car.price)}</strong></div>
-    {(booking.fare?.estimatedKm || booking.fare?.billableHours) && <p><small>{[booking.fare.estimatedKm && booking.fare.estimatedKm + ' estimated km', booking.fare.billableHours && booking.fare.billableHours + ' billable hours'].filter(Boolean).join(' ? ')}</small></p>}
-    {booking.fare && <div className="line-item"><span>{booking.pickup === booking.dropoff ? 'Within-city route' : 'City-to-city route'}</span><strong>PKR {money(booking.fare.routeCharge)}</strong></div>}
-    {!!booking.fare?.tolls && <div className="line-item"><span>Toll allowance</span><strong>PKR {money(booking.fare.tolls)}</strong></div>}
-    {!!booking.driverCharge && <div className="line-item"><span>Driver</span><strong>PKR {money(booking.driverCharge)}</strong></div>}
-    <div className="line-item"><span>Service Fee</span><strong>PKR {money(booking.fee)}</strong></div>
-    {!!booking.fare?.discount && <div className="line-item"><span>Discount ({booking.coupon})</span><strong>? PKR {money(booking.fare.discount)}</strong></div>}
-    <div className="line-item total"><strong>Total Payable</strong><strong>PKR {money(booking.amount)}</strong></div>
-  </aside>
 }
 
 function Rental({ booking, showVehicle = true }) {
@@ -137,8 +123,9 @@ function Checkout({ car, params }) {
   const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [saved, setSaved] = useState([])
   const [scheduleReference] = useState(Date.now)
+  const withinOnly = params.get('tripType') === 'within'
   const pickupCity = params.get('pickup') || params.get('location')
-  const dropoffCity = params.get('return') || params.get('returnLocation') || (car.tripTypes?.length === 1 && car.tripTypes[0] === 'between' ? cities.find(city => city !== (pickupCity || car.location)) : null)
+  const dropoffCity = withinOnly ? pickupCity : params.get('return') || params.get('returnLocation') || (car.tripTypes?.length === 1 && car.tripTypes[0] === 'between' ? cities.find(city => city !== (pickupCity || car.location)) : null)
   const [details, setDetails] = useState(() => ({
     pickup: cities.includes(pickupCity) ? pickupCity : car.location,
     dropoff: cities.includes(dropoffCity) ? dropoffCity : car.location,
@@ -195,65 +182,91 @@ function Checkout({ car, params }) {
       setRequestId(crypto.randomUUID())
     })
   }
-  const [title, caption, StepIcon] = [
-    ['Rental Details', 'Choose your pickup and drop-off locations.', ClipboardList],
-    ['Upload CNIC', 'Verify your identity for a city-to-city ride.', ShieldCheck],
-    ['Payment', 'Choose how you want to pay for your ride.', Wallet],
-  ][stage]
-  return <main className="booking-status-page checkout-stage-page"><div className="wrap checkout booking-status-wrap">
+  const [title, StepIcon] = [['Rental Details', CarFront], ['Upload CNIC', ShieldCheck], ['Payment', CreditCard]][stage]
+  const extras = <CheckoutExtras {...{ coupon, details, rewards, update }} disabled={action.busy || Boolean(cardCheckout)} onCoupon={value => {
+    setCoupon(value)
+    setRequestId(crypto.randomUUID())
+  }}/>
+  return <main className="booking-status-page compact-booking-page"><div className="wrap checkout booking-status-wrap">
     <Progress stage={stage} withinCity={withinCity}/>
-    <article className="booking-status-card">
-      <header className="booking-status-header"><div className="booking-status-banner">
-        <span className="booking-status-symbol"><StepIcon size={36}/></span><div><h1>{title}</h1><p>{caption}</p></div>
-        <span className="checkout-stage-trip">{withinCity ? "Within City" : "City to City"}</span>
-      </div></header>
-      <div className="booking-status-body"><BookingStatusVehicle booking={booking}/>
-    {stage === 0 && <form onSubmit={event => { event.preventDefault(); if (valid) setStage(withinCity ? 2 : 1) }}>
-      <div className="checkout-grid"><section className="panel detail-book">
-        <h2>Trip Details</h2>
-        <label>Trip Type<select name="tripType" value={withinCity ? 'within' : 'between'} onChange={update}><option value="within">Within City</option><option value="between">City to City</option></select></label>
-        <div className="rental-form-times">
-          <label>Pickup City<select name="pickup" value={details.pickup} onChange={update}>{cities.map(city => <option key={city}>{city}</option>)}</select></label>
-          <label>Drop-off City<select name="dropoff" value={details.dropoff} onChange={update} disabled={withinCity}>{cities.filter(city => withinCity ? city === details.pickup : city !== details.pickup).map(city => <option key={city}>{city}</option>)}</select></label>
-          {[['pickup', 'Pickup Area'], ['dropoff', 'Drop-off Area']].map(([name, label]) => <label key={name}>{label}<select name={name + 'Area'} value={details[name + 'Area']} onChange={update} required><option value="">Select area</option>{rentalAreas[details[name]]?.map(area => <option key={area}>{area}</option>)}</select></label>)}
-          {hourlyRide && <label>Rental duration<select name="duration" value={details.duration} onChange={update}>{[1,2,3,4,6,8,12,24].map(hours => <option key={hours} value={hours}>{hours} {hours === 1 ? 'hour' : 'hours'}</option>)}</select></label>}
-          {!withinCity && <label>Pickup Date<input name="start" type="date" min={pakistanDate()} required value={details.start} onChange={update}/></label>}
+    <article className="panel compact-checkout-card">
+      <h1><StepIcon size={24}/> {title}</h1>
+      {stage === 0 && <form className="detail-book" onSubmit={event => { event.preventDefault(); if (valid) setStage(withinCity ? 2 : 1) }}>
+        {withinOnly ? <p className="locked-trip-type"><CarFront size={18}/> Within City</p> : <fieldset className="compact-trip-choice">
+          <legend>Trip Type</legend>
+          <div className="vehicle-trip-toggle">
+            {[['within', 'Within City', CarFront], ['between', 'City to City', MapPin]].map(([type, label, Icon]) => <button key={type} type="button"
+              disabled={!car.tripTypes?.includes(type)} aria-pressed={withinCity === (type === 'within')}
+              onClick={() => { if (withinCity !== (type === 'within')) update({ target: { name: 'tripType', value: type } }) }}><Icon size={17}/> {label}</button>)}
+          </div>
+        </fieldset>}
+        <div className="compact-trip-fields">
+          {['pickup', 'dropoff'].map(name => {
+            const pickup = name === 'pickup'
+            const title = pickup ? 'Pickup' : 'Drop-off'
+            return <React.Fragment key={name}>
+              {(pickup || !withinCity) && <label>{title} City<select name={name} value={details[name]} onChange={update}>
+                {cities.filter(city => pickup || city !== details.pickup).map(city => <option key={city}>{city}</option>)}
+              </select></label>}
+              <label>{title} Area<select name={name + 'Area'} value={details[name + 'Area']} onChange={update} required>
+                <option value="">Select area</option>{rentalAreas[details[name]]?.map(area => <option key={area}>{area}</option>)}
+              </select></label>
+            </React.Fragment>
+          })}
+          {withinCity ? <label className="compact-wide">Rental Duration<select name="duration" value={hourlyRide ? details.duration : '24'} onChange={update} disabled={!hourlyRide}>
+            {(hourlyRide ? [1,2,3,4,6,8,12,24] : [24]).map(hours => <option key={hours} value={hours}>{hours} {hours === 1 ? 'Hour' : 'Hours'}</option>)}
+          </select></label> : <label className="compact-wide">Pickup Date<input name="start" type="date" min={pakistanDate()} required value={details.start} onChange={update}/></label>}
         </div>
-        <p>{car.driverDailyRate > 0 ? 'All rentals include a driver.' : 'A driver is unavailable for this car.'}</p>
-        <label>Special Requests <textarea name="specialRequests" rows="3" maxLength={500} value={details.specialRequests} onChange={update} placeholder="Extra luggage, child seat, or other requirements"/></label>
-        <small>The vendor reviews requests before confirming the ride.</small>
-        {!supported && <p className="page-error" role="alert">This vendor supports {car.tripTypes?.map(type => tripLabels[type]).join(' and ') || 'no trip types'}. Choose a supported trip or another car.</p>}
+        {extras}
+        {!supported && <p className="page-error" role="alert">Choose a trip type supported by this vendor.</p>}
+        {car.driverDailyRate <= 0 && <p className="page-error" role="alert">A driver is unavailable for this car.</p>}
         {!validDates && <p className="page-error" role="alert">{withinCity ? 'Pickup time expired. Refresh to see the next pickup window.' : 'Choose today or a future pickup date.'}</p>}
         {withinCity && details.pickupArea && details.pickupArea === details.dropoffArea && <p className="page-error" role="alert">Choose a different drop-off area for a within-city trip.</p>}
-      </section>{validDates && validRoute ? <Summary booking={booking}/> : <aside className="panel summary"><h3>Price Breakdown</h3><p>Select your pickup and drop-off areas to see the total fare.</p></aside>}</div>
-      <div className="checkout-actions"><button className="button" disabled={!valid}>{withinCity ? 'Continue to Payment' : 'Continue to CNIC'} <ArrowRight size={17}/></button></div>
-    </form>}
-    {stage === 1 && <section className="panel"><h2>Upload CNIC</h2>
-      <div className="checkout-grid"><div>{capabilities.loading || capabilities.error
-        ? <ResourceStatus resource={capabilities}/>
-        : capabilities.data.documents
+        <div className="checkout-actions"><button className="button" disabled={!valid}>{withinCity ? 'Continue to Payment' : 'Continue to CNIC'} <ArrowRight size={17}/></button></div>
+      </form>}
+      {stage === 1 && <section>
+        <p>Upload the front and back of your CNIC as JPEG, PNG or PDF files up to 3 MB each.</p>
+        {capabilities.loading || capabilities.error ? <ResourceStatus resource={capabilities}/> : capabilities.data.documents
           ? <DocumentFiles resource={documents} saved={saved} onSaved={file => setSaved(list => [...list.filter(item => item.kind !== file.kind), file])}/>
-          : <p className="page-error" role="alert">Secure document storage is unavailable.</p>}</div>
-        <aside className="callout"><h3><ShieldCheck size={18}/> City-to-city verification</h3><p>Upload the front and back of your CNIC as JPEG, PNG or PDF files up to 3 MB each. Files are encrypted in storage.</p></aside>
-      </div>
-      <div className="checkout-actions"><button className="button muted" onClick={() => setStage(0)}>Back</button><button className="button" disabled={!complete || !capabilities.data?.documents} onClick={() => setStage(2)}>Continue to Payment <ArrowRight size={16}/></button></div>
-    </section>}
-    {stage === 2 && <div className="checkout-grid"><section className="panel checkout-stage-payment"><h2>Payment Method</h2><Rental booking={booking} showVehicle={false}/>
-      {!!rewards.data?.coupons.some(item => item.available) && <label className="file-field">Coupon<select value={coupon} disabled={action.busy || Boolean(cardCheckout)} onChange={event => { setCoupon(event.target.value); setRequestId(crypto.randomUUID()) }}><option value="">No coupon</option>{rewards.data.coupons.filter(item => item.available).map(item => <option key={item.code} value={item.code}>{item.code} ? {item.percent}% off vehicle fare</option>)}</select></label>}
-      <label className="payment"><input type="radio" name="payment" checked={paymentMethod === 'card'} disabled={action.busy || Boolean(cardCheckout) || !capabilities.data?.embeddedCard} onChange={()=>{setPaymentMethod('card');checkout('card')}}/><CreditCard size={21}/><span><strong>Pay by Card</strong><small>{capabilities.data?.embeddedCard ? "Secure card payment" : "Currently unavailable"}</small></span></label>
-      <label className="payment"><input type="radio" name="payment" checked={paymentMethod === 'arrival'} disabled={action.busy || Boolean(cardCheckout)} onChange={()=>{setPaymentMethod('arrival');setRequestId(crypto.randomUUID())}}/><Wallet size={21}/><span><strong>Pay on Arrival</strong><small>Pay when your ride arrives</small></span></label>
-      <ActionNotice action={action}/>
-      {paymentMethod === "card" && action.busy && !cardCheckout && <CardFormLoading/>}
-      {cardCheckout && <EmbeddedCardForm checkout={cardCheckout}/>}
-      <div className="checkout-actions">
-        {cardCheckout ? <button className="button muted" disabled={action.busy} onClick={closeCardCheckout}>Cancel Card Checkout</button> : <>
-          <button className="button muted" disabled={action.busy} onClick={() => setStage(withinCity ? 0 : 1)}>Back</button>
-          {paymentMethod === 'arrival' ? <button className="button" disabled={action.busy} onClick={()=>checkout('arrival')}>{action.busy ? 'Confirming…' : 'Send Booking Request'}</button>
-            : <button className="button" disabled={action.busy} onClick={()=>checkout('card')}>{action.busy ? 'Opening card form…' : 'Open Card Form'}</button>}
-        </>}
-      </div>
-    </section><Summary booking={booking}/></div>}
-    </div></article></div></main>
+          : <p className="page-error" role="alert">Secure document storage is unavailable.</p>}
+        <div className="checkout-actions compact-split-actions"><button className="button muted" onClick={() => setStage(0)}><ArrowLeft size={16}/> Back</button>
+          <button className="button" disabled={!complete || !capabilities.data?.documents} onClick={() => setStage(2)}>Continue to Payment <ArrowRight size={16}/></button></div>
+      </section>}
+      {stage === 2 && <section className="checkout-stage-payment">
+        <p>Choose how you want to pay for your ride.</p>
+        <label className="payment"><input type="radio" name="payment" checked={paymentMethod === 'card'} disabled={action.busy || Boolean(cardCheckout) || !capabilities.data?.embeddedCard} onChange={()=>{setPaymentMethod('card');checkout('card')}}/><CreditCard size={22}/><span><strong>Pay by Card</strong><small>{capabilities.data?.embeddedCard ? 'Debit / Credit Card' : 'Currently unavailable'}</small></span></label>
+        <label className="payment"><input type="radio" name="payment" checked={paymentMethod === 'arrival'} disabled={action.busy || Boolean(cardCheckout)} onChange={()=>{setPaymentMethod('arrival');setRequestId(crypto.randomUUID())}}/><Wallet size={22}/><span><strong>Pay on Arrival</strong><small>Pay when your ride arrives</small></span></label>
+        <ActionNotice action={action}/>
+        {paymentMethod === 'card' && action.busy && !cardCheckout && <CardFormLoading/>}
+        {cardCheckout && <EmbeddedCardForm checkout={cardCheckout}/>}
+        {extras}
+        <div className="compact-total"><span>Estimated Total</span><strong>PKR {money(booking.amount)}</strong></div>
+        <div className="checkout-actions compact-split-actions">
+          {cardCheckout ? <button className="button muted" disabled={action.busy} onClick={closeCardCheckout}>Cancel Card Checkout</button> : <>
+            <button className="button muted" disabled={action.busy} onClick={() => setStage(withinCity ? 0 : 1)}><ArrowLeft size={16}/> Back</button>
+            {paymentMethod === 'arrival' ? <button className="button" disabled={action.busy} onClick={()=>checkout('arrival')}>{action.busy ? 'Submitting?' : 'Confirm Booking'} <ArrowRight size={16}/></button>
+              : <button className="button" disabled={action.busy} onClick={()=>checkout('card')}>Open Card Form <ArrowRight size={16}/></button>}
+          </>}
+        </div>
+      </section>}
+    </article>
+  </div></main>
+}
+
+function CheckoutExtras({ coupon, details, rewards, disabled, update, onCoupon }) {
+  return <div className="compact-extras">
+    <details>
+      <summary><Tag size={16}/> <span>Coupon <small>(Optional)</small></span><ChevronDown size={16}/></summary>
+      <label>Available coupons<select value={coupon} disabled={disabled} onChange={event => onCoupon(event.target.value)}>
+        <option value="">No coupon</option>
+        {rewards.data?.coupons.filter(item => item.available).map(item => <option key={item.code} value={item.code}>{item.code} ? {item.percent}% off vehicle fare</option>)}
+      </select></label>
+    </details>
+    <details>
+      <summary><ClipboardList size={16}/> <span>Special Requests <small>(Optional)</small></span><ChevronDown size={16}/></summary>
+      <label>Requests for your vendor<textarea name="specialRequests" rows={3} maxLength={500} value={details.specialRequests} disabled={disabled} onChange={update} placeholder="Extra luggage, child seat, or other requirements"/></label>
+    </details>
+  </div>
 }
 
 function CardFormLoading() {
@@ -298,6 +311,10 @@ export function BookingResult() {
   }, [resource.refresh])
   const action = useAction()
   const [params] = useSearchParams()
+  const { hash } = useLocation()
+  const needsDetails = hash === '#ride-chat' || params.get('cancel') === '1'
+  const [detailsOpen, setDetailsOpen] = useState(needsDetails)
+  useEffect(() => { if (needsDetails) setDetailsOpen(true) }, [needsDetails])
   const [copiedReference, setCopiedReference] = useState('')
   const [confirmCancel, setConfirmCancel] = useState(() => params.get('cancel') === '1')
   const [cardCheckout, setCardCheckout] = useState(null)
@@ -324,42 +341,58 @@ export function BookingResult() {
   const refundLabels = { requested: 'Refund requested', pending: 'Refund pending', succeeded: 'Refund sent to original payment method', failed: 'Refund failed. Contact support.', canceled: 'Refund canceled. Contact support.', requires_action: 'Refund needs attention. Contact support.' }
   const title = confirmed ? 'Booking Confirmed' : awaitingVendor ? 'Awaiting Vendor Confirmation' : canceled ? 'Booking Canceled' : 'Payment Pending'
   const caption = confirmed ? 'The vendor has accepted your booking.' : awaitingVendor ? 'Your booking request has been sent to the vendor.' : canceled ? 'This booking has been canceled.' : 'Complete payment to send your ride request.'
-  const statusLabel = awaitingVendor ? 'Pending Confirmation' : title
-  const StatusIcon = confirmed ? Check : canceled ? XCircle : ClipboardList
+  const currentRideStatus = (confirmed && ({
+    en_route: 'Driver on the way',
+    arrived: 'Driver arrived',
+    otp_verified: 'Pickup verified',
+    in_progress: 'Ride in progress',
+    completed: 'Ride completed',
+    settled: 'Payment settled',
+  })[booking.rideStage]) || title
+  const complete = booking.status === 'Completed' || ['completed','settled'].includes(booking.rideStage)
+  const StatusIcon = confirmed ? Check : canceled ? XCircle : awaitingVendor ? CalendarDays : CreditCard
   const reference = bookingReference(id)
-  return <main className="booking-status-page"><div className="wrap checkout booking-status-wrap">
+  const duration = (rentalTimestamp(booking.end, booking.endTime) - rentalTimestamp(booking.start, booking.startTime)) / 3600000
+  return <main className="booking-status-page compact-booking-page"><div className="wrap checkout booking-status-wrap">
     <Progress stage={booking.bookingStatus === 'Payment pending' ? 2 : 3} withinCity={booking.pickup === booking.dropoff}/>
-    <article className="booking-status-card">
-      <header className="booking-status-header" data-status={booking.bookingStatus}>
-        <div className="booking-status-banner"><span className="booking-status-symbol"><StatusIcon size={37}/></span>
-          <div><h1>{title}</h1><p>{caption}</p></div><span className="booking-status-badge"><StatusIcon size={17}/>{statusLabel}</span>
-        </div>
-        <div className="booking-status-meta">
-          <span>Booking ID <strong>{reference}</strong><button type="button" title="Copy booking ID" aria-label="Copy booking ID" onClick={async ()=>{
-            try { await navigator.clipboard.writeText(reference); setCopiedReference('Booking ID copied.') }
-            catch { setCopiedReference('Select the booking ID to copy it.') }
-          }}><Copy size={16}/></button></span>
-          <span>Total <strong className="booking-status-total">PKR {money(booking.amount)}</strong></span>
-          {copiedReference && <small role="status">{copiedReference}</small>}
-        </div>
+    <article className="panel compact-checkout-card compact-confirmation">
+      <header className="compact-confirmation-header">
+        <div className="compact-status-icon"><StatusIcon size={30}/></div>
+        <h1>{currentRideStatus}</h1>{(complete || currentRideStatus === title) && <p>{complete ? 'Your rental has ended.' : caption}</p>}
       </header>
-      <section className="booking-status-body">
+      {(awaitingVendor || confirmed) && <ol className="compact-ride-progress" aria-label="Ride status">
+        {['Request Submitted','Awaiting Vendor Confirmation','Ride Confirmed','Ride Completed'].map((label,index)=>{
+          const current = complete ? 3 : confirmed ? 2 : 1
+          return <li key={label} data-step={index === current ? 'current' : index < current ? 'done' : 'pending'} aria-current={index === current ? 'step' : undefined}>
+            <span aria-hidden="true">{index < current && <Check size={13}/>}</span>{label}
+          </li>
+        })}
+      </ol>}
+      {!detailsOpen && <dl className="compact-confirmation-facts">
+        <div><MapPin size={17}/><dt>Pickup</dt><dd>{rentalLocation(booking.pickup,booking.pickupArea)}</dd></div>
+        <div><MapPin size={17}/><dt>Drop-off</dt><dd>{rentalLocation(booking.dropoff,booking.dropoffArea)}</dd></div>
+        {Number.isFinite(duration) && duration > 0 && <div><CalendarDays size={17}/><dt>Duration</dt><dd>{Math.round(duration * 10) / 10} {duration === 1 ? 'hour' : 'hours'}</dd></div>}
+        <div><CreditCard size={17}/><dt>Payment</dt><dd>{onArrival ? 'Pay on Arrival' : 'Card'}{paid ? ' ? Paid' : ' ? Pending'}</dd></div>
+      </dl>}
+      <div className="compact-result-actions">
+        <button className="button" aria-expanded={detailsOpen} aria-controls="booking-full-details" onClick={() => setDetailsOpen(open => !open)}>{detailsOpen ? 'Hide Booking Details' : 'View Booking Details'} <ChevronDown size={16}/></button>
+      </div>
+      {detailsOpen && <section className="booking-status-body compact-full-details" id="booking-full-details">
+        <div className="compact-reference"><strong>Booking ID {reference}</strong><button type="button" className="text-button" aria-label="Copy booking ID" onClick={async ()=>{
+          try { await navigator.clipboard.writeText(reference); setCopiedReference('Booking ID copied.') }
+          catch { setCopiedReference('Select the booking ID to copy it.') }
+        }}><Copy size={16}/></button>{copiedReference && <small role="status">{copiedReference}</small>}</div>
         <BookingStatusSummary booking={booking} paid={paid} onArrival={onArrival} canceled={canceled}/>
     {booking.specialRequests && <p><strong>Special Requests</strong><br/>{booking.specialRequests}</p>}
     {booking.cancellationReason && <p><strong>Vendor cancellation reason</strong> {booking.cancellationReason}</p>}
-    <RideTimeline booking={booking}/>
     {booking.pickupCode && <div className="callout"><strong>Ride OTP: {booking.pickupCode}</strong><p>Share this code with your driver after they arrive.</p></div>}
     {!canceled && (booking.canReschedule || booking.reschedule) && <RescheduleForm booking={booking} refresh={resource.refresh}/>}
-    {awaitingVendor && <p className="booking-status-notice" role="status"><InfoIcon size={20}/> Your ride request has been sent to the vendor. Your booking will be confirmed once the vendor accepts it.</p>}
-    {(confirmed || awaitingVendor) && onArrival && !paid && <p role="status"><strong>Payment pending · PKR {money(booking.amount)} due on arrival</strong></p>}
-    {paid && <p role="status">{onArrival ? 'Payment collected.' : 'Card payment verified.'}</p>}
     {!confirmed && !canceled && cardCheckout && <EmbeddedCardForm checkout={cardCheckout}/>}
     {booking.refundStatus && <p role="status"><strong>{refundLabels[booking.refundStatus] || 'Refund processing'}</strong> · PKR {money(booking.refundAmount)}</p>}
     <ActionNotice action={action}/>
     {user?.vendorSlug && !paid && !confirmed && !awaitingVendor && !canceled && !onArrival && <p>Please log in as a user to book a ride.</p>}
     <div className="checkout-actions booking-status-actions">
       {!canceled && <button className="button" onClick={resource.refresh}><RefreshCw size={19}/> Refresh Ride Status</button>}
-      <Link className="button muted" to="/account/history"><FileText size={19}/> Booking History</Link>
       {booking.canCancel && !confirmCancel && <button className="button booking-cancel" onClick={() => setConfirmCancel(true)}><XCircle size={19}/> Cancel Booking</button>}
       {(booking.paidAt || confirmed) && <a className="button" href={'/api/bookings/' + id + '/invoice'}><Download size={16}/> Download Invoice</a>}
       {canceled ? <Link className="button" to={rebook}>Rebook Ride</Link>
@@ -378,7 +411,8 @@ export function BookingResult() {
     <IssueReport id={id}/>
     {booking.ratedAt && <Link className="button muted" to={'/cars/' + encodeURIComponent(booking.car.id) + '?tab=reviews'}>View Review on Car Listing</Link>}
     {booking.rideStage === 'settled' && !booking.ratedAt && <div className="ride-review"><h2>Rate Your Experience</h2><ReviewForm booking={booking} onSaved={resource.refresh}/></div>}
-  </section></article></div></main>
+      </section>}
+    </article></div></main>
 }
 
 function BookingStatusVehicle({ booking }) {
@@ -396,9 +430,16 @@ function BookingStatusSummary({ booking, paid, onArrival, canceled }) {
   ]
   return <>
     <BookingStatusVehicle booking={booking}/>
-    <div className="booking-status-details">{stops.map(([label, city, area, date, time]) => <section key={label}><MapPin size={24}/><div><h3>{label}</h3><p>{rentalLocation(city,area)}</p><small><CalendarDays size={17}/> {date ? formatDate(date) : 'Date unavailable'}{time && ' ? ' + time + ' PKT'}</small></div></section>)}
-      <section className="booking-status-payment"><span><Wallet size={24}/></span><div><h3>{canceled ? 'Booking Total' : paid ? 'Amount Paid' : 'Amount Due'}</h3><strong>PKR {money(booking.amount)}</strong>
-        <small>{canceled ? 'Canceled' : paid ? (onArrival ? 'Collected on arrival' : 'Card payment verified') : onArrival ? 'Pay on Arrival' : 'Card payment pending'}</small></div></section>
+    <div className="booking-trip-sheet">
+      {stops.map(([label, city, area, date, time]) => <div className="booking-trip-row" key={label}>
+        <MapPin size={17} aria-hidden="true"/><div><strong>{label}</strong><p>{rentalLocation(city,area)}</p>
+          {date && <small>{formatDate(date)}{time && ' ? ' + time + ' PKT'}</small>}</div>
+      </div>)}
+      <div className="booking-trip-row booking-trip-payment">
+        <Wallet size={17} aria-hidden="true"/><div><strong>{canceled ? 'Booking total' : paid ? 'Amount paid' : 'Amount due'}</strong>
+          <p>{canceled ? 'Canceled' : onArrival ? (paid ? 'Paid on arrival' : 'Pay on Arrival') : paid ? 'Card payment verified' : 'Card payment pending'}</p></div>
+        <strong>PKR {money(booking.amount)}</strong>
+      </div>
     </div>
   </>
 }
@@ -452,17 +493,18 @@ export function Account() {
   const { section } = useParams()
   const { cars, fleet, user } = useContext(SiteContext)
   const bookings = useResource(['active','history','reviews','notifications'].includes(section) ? '/bookings' : null)
-  const title = accountLinks.find(([id]) => id === section)?.[1]
+  const title = section === 'settings' ? 'Settings' : accountLinks.find(([id]) => id === section)?.[1]
   const [filter, setFilter] = useState('All')
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   if (!title) return <Navigate replace to="/account/profile"/>
   const history = bookings.data || []
   const shown = history.filter(item => filter === 'All' || item.status === filter)
   const active = history.filter(item => item.status === 'Active' || item.status === 'Confirmed')
   return <main className="wrap page account"><div className="account-title"><h1>My Account</h1></div><nav className="account-nav" aria-label="My Account">
-    <div className="account-nav-user"><UserRound size={19}/><strong>{user.name}</strong></div><button type="button" className="account-menu-toggle" aria-expanded={accountMenuOpen} aria-controls="account-menu-links" onClick={() => setAccountMenuOpen(open => !open)}>Account menu <ChevronDown size={17}/></button><div id="account-menu-links" className="account-menu-links" data-expanded={accountMenuOpen}>{accountLinks.map(([id, label, Icon]) =>
-    <NavLink key={id} to={'/account/' + id} onClick={() => setAccountMenuOpen(false)}><Icon size={17}/>{label}</NavLink>,
-  )}</div></nav><section className="panel account-main"><div className="account-heading"><h2>{title}</h2><Link className="back-link" to="/cars">Browse Cars <ArrowRight size={15}/></Link></div>
+    <div className="account-nav-user"><UserRound size={19}/><strong>{user.name}</strong></div>
+    <div className="account-menu-links">{accountLinks.map(([id, label, Icon]) =>
+      <NavLink key={id} to={'/account/' + id}><Icon size={17}/>{label}</NavLink>,
+    )}</div>
+    </nav><section className="panel account-main"><div className="account-heading"><h2>{title}</h2><Link className="back-link" to="/cars">Browse Cars <ArrowRight size={15}/></Link></div>
     {(bookings.loading || bookings.error) && <ResourceStatus resource={bookings}/>}
     {section === 'active' && bookings.data && (active.length ? active.map(booking => <ActiveRental key={booking.id} booking={booking}/>) : <p className="empty">You have no current or upcoming rentals.</p>)}
     {section === 'history' && bookings.data && <>
@@ -480,6 +522,11 @@ export function Account() {
     {['issues','refunds','rewards'].includes(section) && <AccountRecords key={section} section={section}/>}
     {section === 'recommendations' && <PersonalRecommendations key={user.id}/>}
     {section === 'profile' && <Profile/>}
+    {section === 'settings' && <nav className="account-settings-links" aria-label="Account settings">
+      {accountLinks.filter(([id]) => id !== 'history').map(([id,label,Icon]) =>
+        <Link key={id} to={'/account/' + id}><Icon size={18} aria-hidden="true"/> {label}<ArrowRight size={15} aria-hidden="true"/></Link>
+      )}
+    </nav>}
   </section></main>
 }
 
@@ -739,7 +786,7 @@ export function Info({ section }) {
         <HowSteps/>
         <div className="public-actions"><Link className="button" to="/cars">Find a Car</Link><Link className="button muted" to="/#rental-faqs">Rental FAQs</Link></div>
       </section>}
-      {section === 'reviews' && <section className="panel public-reviews"><Testimonials showLink={false}/></section>}
+      {section === 'reviews' && <Testimonials className="panel public-reviews" showLink={false}/>}
       {section === 'contact' && <div className="contact-layout">
         <section className="panel"><h2>Send a Message</h2><form className="contact-form" onSubmit={event => submitForm(event, action, values => api('/contact', { method: 'POST', body: values }), 'Your message was received.')}>
           <label>Name<input name="name" autoComplete="name" required/></label>
@@ -1053,19 +1100,6 @@ function VendorBookingCard({ booking, refresh, selected }) {
   </article>
 }
 
-function RideTimeline({ booking }) {
-  if (booking.bookingStatus === 'Canceled') return null
-  const count = rideTimeline.length
-  const completed = Math.max(0, Math.min(count, booking.ratedAt ? count : (booking.timelineStep || 1) - 1))
-  const icons = [Check, Hourglass, CarFront, UserRound, MapPin, ShieldCheck, Play, Check, Wallet, Star]
-  return <section className="ride-timeline" aria-label="Ride status"><header><h2>Ride Status</h2><div><span>Booking progress: {completed} of {count}</span><progress aria-label="Booking progress" value={completed} max={count}/></div></header>
-    <ol>{rideTimeline.map((label,index) => {
-      const current = index === completed && completed < count
-      const Icon = index < completed ? Check : icons[index]
-      return <li key={label} className={index<completed?'done':current?'current':''} aria-current={current?'step':undefined}><span><Icon size={19}/></span>{label}</li>
-    })}</ol>
-  </section>
-}
 
 function RescheduleForm({ booking, refresh }) {
   const [open, setOpen] = useState(false)

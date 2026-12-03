@@ -20,12 +20,16 @@ const pkr = amount => 'PKR ' + money(amount || 0)
 const reference = id => 'DF-' + String(id).slice(-8).toUpperCase()
 const dateTime = value => value ? value.replace('T', ' ') : '—'
 
+export function vendorSections(role = 'owner') {
+  return sections.filter(([key]) => role === 'owner' || key === 'overview' || sectionRoles[key] === role)
+}
+
 export function VendorDashboard() {
   const { section = 'overview' } = useParams()
   const { user } = useContext(SiteContext)
   const profile = useResource(user?.vendorSlug ? '/vendor/overview' : null)
   const role = user?.vendorRole || 'owner'
-  const allowed = sections.filter(([key]) => role === 'owner' || key === 'overview' || sectionRoles[key] === role)
+  const allowed = vendorSections(role)
   const tab = allowed.find(([key]) => key === section)
   if (!user?.vendorSlug) return <main className="wrap page"><h1>Vendor access required</h1><Link to="/">Return to DriveFlow</Link></main>
   if (!tab) return <Navigate to="/vendor" replace/>
