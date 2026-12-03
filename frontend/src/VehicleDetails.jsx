@@ -1,4 +1,4 @@
-﻿import React, { useContext, useRef, useState } from 'react'
+import React, { useContext, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Building2, CalendarDays, CarFront, Check, Heart, ChevronLeft, ChevronRight, FileText, Fuel, Headset, House, Images, Info, LockKeyhole, Luggage, MapPin, Maximize, MessageCircle, Settings, ShieldCheck, Star, Store, Users } from 'lucide-react'
 import { CustomerReviews, SiteContext } from './App'
@@ -22,12 +22,12 @@ export function VehicleDetails({ car, params }) {
   ].filter(([,label])=>label)
   return <main className="vehicle-page"><div className="wrap vehicle-layout">
     <div className="vehicle-content">
-      <nav className="vehicle-crumbs" aria-label="Breadcrumb"><Link to="/"><House size={15}/> Home</Link><ChevronRight size={14}/><Link to={'/cars' + search} className="vehicle-list-back"><ArrowLeft size={15} aria-hidden="true"/> Rental Cars</Link><ChevronRight size={14}/><span aria-current="page">{car.name}</span></nav>
+      <nav className="vehicle-crumbs" aria-label="Breadcrumb"><Link className="vehicle-desktop-crumb" to="/"><House size={15}/> Home</Link><ChevronRight className="vehicle-desktop-crumb" size={14}/><Link to={'/cars' + search} className="vehicle-list-back"><ArrowLeft size={15} aria-hidden="true"/> Rental Cars</Link><ChevronRight className="vehicle-desktop-crumb" size={14}/><span className="vehicle-desktop-crumb" aria-current="page">{car.name}</span></nav>
       <div className="vehicle-title"><div><h1>{car.name} {car.year && !car.name.endsWith(String(car.year)) ? car.year : null}</h1><p>{[car.category, car.location && car.location + ', Pakistan'].filter(Boolean).join(' · ')}</p></div>
         {car.reviews > 0 && <span className="vehicle-rating"><Star size={17} fill="currentColor"/><strong>{car.rating}</strong> ({car.reviews} reviews)</span>}
       </div>
       <VehicleGallery car={car}/>
-      <ul className="vehicle-specs">{specifications.map(([Icon,label])=><li key={label}><Icon size={23}/>{label}</li>)}</ul>
+      <ul className="vehicle-specs">{specifications.map(([Icon,label])=><li key={label} className={Icon === CarFront || Icon === Luggage ? 'vehicle-secondary-spec' : undefined}><Icon size={23}/>{label}</li>)}</ul>
       {car.vendor && <section className="vehicle-vendor">
         <span className="vehicle-vendor-icon" aria-hidden="true"><Store size={28}/></span>
         <div><h2>{vendor?.name || 'Rental Vendor'} {car.vendorVerified && <ShieldCheck size={19}/>}</h2>
@@ -42,14 +42,13 @@ export function VehicleDetails({ car, params }) {
           <div className="vehicle-tab-content">
             {tab==='Overview' && <><h2>About this vehicle</h2><p>{car.name}{car.category ? ' is listed in the ' + car.category + ' category' : ' is available to browse'}{car.location ? ' in ' + car.location : ''}.{car.tripTypes?.length ? ' Trip options include ' + car.tripTypes.map(type=>type==='within'?'within-city':'city-to-city').join(' and ') + ' rides.' : ''}</p></>}
             {tab==='Features' && <><h2>Vehicle features</h2><ul>{specifications.map(([,label])=><li key={label}>{label}</li>)}{car.airConditioning === true && <li>Air conditioning</li>}</ul></>}
-            {tab==='Rental Terms' && <><h2>Rental terms</h2><p>Bookings include a driver and require vendor confirmation. City-to-city rides require CNIC verification. Cancellation and refund eligibility is shown in your booking.</p></>}
+            {tab==='Rental Terms' && <><h2>Rental terms</h2><p>Bookings include a driver and require vendor confirmation. City-to-city rides require CNIC verification. Cancellation and refund eligibility is shown in your booking.</p><Link className="vehicle-terms-support" to="/contact"><Headset size={16}/> Contact Booking Support</Link></>}
             {tab==='Reviews' && <CustomerReviews carId={car.id}/>}
           </div>
         </section>
         <aside className="vehicle-perks">
-          {car.driverDailyRate > 0 && <span className="vehicle-perk-driver"><Check size={17}/> Driver included in all bookings</span>}
-          <Link to="/contact"><Headset size={17}/> Booking support</Link>
-          <button type="button" onClick={()=>setTab('Rental Terms')}><ShieldCheck size={17}/> Rental and cancellation terms</button>
+          <Link className="vehicle-perk-secondary" to="/contact"><Headset size={17}/> Booking support</Link>
+          <button className="vehicle-perk-secondary" type="button" onClick={()=>setTab('Rental Terms')}><ShieldCheck size={17}/> Rental and cancellation terms</button>
         </aside>
       </div>
     </div>
@@ -79,7 +78,7 @@ function VehicleGallery({ car }) {
         setFavoriteError('')
         toggleFavorite(car.id, !saved).catch(error => setFavoriteError(error.message))
       }}><Heart size={23}/></button>
-      <span className="vehicle-photo-count"><Images size={18}/> {index+1} / {photos.length}</span>
+      {photos.length > 1 && <span className="vehicle-photo-count"><Images size={18}/> {index+1} / {photos.length}</span>}
       <button className="vehicle-expand" type="button" aria-label="View full-size photo" onClick={()=>dialog.current?.showModal()}><Maximize size={19}/></button>
       {photos.length > 1 && <><button className="vehicle-gallery-arrow previous" type="button" onClick={()=>go(-1)} aria-label="Previous photo"><ChevronLeft/></button><button className="vehicle-gallery-arrow next" type="button" onClick={()=>go(1)} aria-label="Next photo"><ChevronRight/></button></>}
     </div>
@@ -154,10 +153,10 @@ function BookingPanel({ car, params }) {
       <p className="vehicle-booking-footer"><LockKeyhole size={16}/> Secure checkout</p>
     </form>
     </aside>
-    <div className="vehicle-mobile-booking">
+    {!bookingOpen && <div className="vehicle-mobile-booking">
       <span><strong>PKR {money(car.price)}</strong> / day</span>
       <button type="button" className="button" aria-controls="vehicle-booking" aria-expanded={bookingOpen} disabled={!ready} onClick={openBooking}>Book Now <ArrowRight size={18}/></button>
-    </div>
+    </div>}
   </>
 }
 
