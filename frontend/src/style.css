@@ -2427,3 +2427,8 @@ html:has(.availability-picker[open]) { overflow: hidden; }
   .vehicle-tabs button { min-height: 35px; }
   .vehicle-tab-content { padding-top: 10px; }
 }
+
+.checkout-card-content { min-width: 0; padding: 0 10px 10px; }
+.checkout-card-content .embedded-card { min-width: 0; }
+.checkout-card-content .embedded-card-loading { min-height: 72px; }
+.checkout-card-content iframe { max-width: 100%; }

@@ -237,8 +237,16 @@ function Checkout({ car, params }) {
         <label className="payment"><input type="radio" name="payment" checked={paymentMethod === 'card'} disabled={action.busy || Boolean(cardCheckout) || !capabilities.data?.embeddedCard} onChange={()=>{setPaymentMethod('card');checkout('card')}}/><CreditCard size={22}/><span><strong>Pay by Card</strong><small>{capabilities.data?.embeddedCard ? 'Debit / Credit Card' : 'Currently unavailable'}</small></span></label>
         <label className="payment"><input type="radio" name="payment" checked={paymentMethod === 'arrival'} disabled={action.busy || Boolean(cardCheckout)} onChange={()=>{setPaymentMethod('arrival');setRequestId(crypto.randomUUID())}}/><Wallet size={22}/><span><strong>Pay on Arrival</strong><small>Pay when your ride arrives</small></span></label>
         <ActionNotice action={action}/>
-        {paymentMethod === 'card' && action.busy && !cardCheckout && <CardFormLoading/>}
-        {cardCheckout && <EmbeddedCardForm checkout={cardCheckout}/>}
+        {paymentMethod === 'card' && <div className="compact-extras checkout-card-disclosure">
+          <details open>
+            <summary><CreditCard size={17}/> <span>Card Details</span><ChevronDown size={16}/></summary>
+            <div className="checkout-card-content">
+              {cardCheckout ? <EmbeddedCardForm checkout={cardCheckout} showHeading={false}/>
+                : action.busy ? <CardFormLoading/>
+                : <button type="button" className="button muted" onClick={() => checkout('card')}>Retry Card Form</button>}
+            </div>
+          </details>
+        </div>}
         <div className="compact-extras"><details>
           <summary><Tag size={16}/> <span>Coupon <small>(Optional)</small></span><ChevronDown size={16}/></summary>
           <label>Coupon code<input name="coupon" value={coupon} maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Enter coupon code" disabled={action.busy || Boolean(cardCheckout)} onChange={event => {
@@ -250,8 +258,7 @@ function Checkout({ car, params }) {
         <div className="checkout-actions compact-split-actions">
           {cardCheckout ? <button className="button muted" disabled={action.busy} onClick={closeCardCheckout}>Cancel Card Checkout</button> : <>
             <button className="button muted" disabled={action.busy} onClick={() => setStage(withinCity ? 0 : 1)}><ArrowLeft size={16}/> Back</button>
-            {paymentMethod === 'arrival' ? <button className="button" disabled={action.busy} onClick={()=>checkout('arrival')}>{action.busy ? 'Submitting?' : 'Confirm Booking'} <ArrowRight size={16}/></button>
-              : <button className="button" disabled={action.busy} onClick={()=>checkout('card')}>Open Card Form <ArrowRight size={16}/></button>}
+            {paymentMethod === 'arrival' && <button className="button" disabled={action.busy} onClick={()=>checkout('arrival')}>{action.busy ? 'Submitting?' : 'Confirm Booking'} <ArrowRight size={16}/></button>}
           </>}
         </div>
       </section>}
@@ -260,10 +267,10 @@ function Checkout({ car, params }) {
 }
 
 function CardFormLoading() {
-  return <section className="embedded-card embedded-card-loading" aria-busy="true"><h3>Card Details</h3><p role="status">Opening the secure card form...</p><div aria-hidden="true"><span/><span/><span/></div></section>
+  return <section className="embedded-card embedded-card-loading" aria-busy="true"><p role="status">Opening the secure card form...</p><div aria-hidden="true"><span/><span/><span/></div></section>
 }
 
-function EmbeddedCardForm({ checkout }) {
+function EmbeddedCardForm({ checkout, showHeading = true }) {
   const container = React.useRef(null)
   const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)
@@ -285,7 +292,7 @@ function EmbeddedCardForm({ checkout }) {
     initialize()
     return () => { active = false; embedded?.destroy() }
   }, [checkout.clientSecret, checkout.publishableKey, attempt])
-  return <section className="embedded-card"><h3>Card Details</h3>
+  return <section className="embedded-card">{showHeading && <h3>Card Details</h3>}
     {status === "loading" && <p role="status">Loading secure card fields...</p>}
     {status === "error" && <div role="alert"><p>The secure card form could not load.</p><button type="button" className="button muted small" onClick={() => { setStatus("loading"); setAttempt(value => value + 1) }}>Retry Card Form</button></div>}
     <div ref={container}/></section>
