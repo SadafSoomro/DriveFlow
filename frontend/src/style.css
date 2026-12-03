@@ -2376,3 +2376,42 @@ html:has(.availability-picker[open]) { overflow: hidden; }
     }
   }
 }
+
+.flow-back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.site-header :is(.mobile-menu-toggle,.mobile-nav-heading button) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+  line-height: 1;
+  flex: 0 0 44px;
+}
+.site-header :is(.mobile-menu-toggle,.mobile-nav-heading button) svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  pointer-events: none;
+}
+.site-header .mobile-nav-heading button { display: flex; justify-content: center; align-items: center; }
+.site-header .mobile-nav-heading .logo { min-width: 0; max-width: calc(100% - 56px); }
+.site-header .mobile-nav-heading .logo img { max-width: 100%; }
+@media (max-width: 900px) {
+  .site-header .mobile-menu-toggle { display: flex; justify-content: center; align-items: center; }
+}
+@media (max-width: 760px) {
+  .home-search-fields .trip-date input {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0 7px;
+    font-size: 16px;
+    text-align: left;
+  }
+  .home-search-fields .trip-date input::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+  }
+}

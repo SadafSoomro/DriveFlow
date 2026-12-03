@@ -188,6 +188,7 @@ function Checkout({ car, params }) {
     setRequestId(crypto.randomUUID())
   }}/>
   return <main className="booking-status-page compact-booking-page"><div className="wrap checkout booking-status-wrap">
+    {stage === 0 && <Link className="back-link flow-back-link" to={'/cars/' + car.id + (params.size ? '?' + params : '')}><ArrowLeft size={17}/> Car Details</Link>}
     <Progress stage={stage} withinCity={withinCity}/>
     <article className="panel compact-checkout-card">
       <h1><StepIcon size={24}/> {title}</h1>
@@ -354,6 +355,7 @@ export function BookingResult() {
   const reference = bookingReference(id)
   const duration = (rentalTimestamp(booking.end, booking.endTime) - rentalTimestamp(booking.start, booking.startTime)) / 3600000
   return <main className="booking-status-page compact-booking-page"><div className="wrap checkout booking-status-wrap">
+    <Link className="back-link flow-back-link" to="/account/history"><ArrowLeft size={17}/> My Bookings</Link>
     <Progress stage={booking.bookingStatus === 'Payment pending' ? 2 : 3} withinCity={booking.pickup === booking.dropoff}/>
     <article className="panel compact-checkout-card compact-confirmation">
       <header className="compact-confirmation-header">
@@ -504,7 +506,9 @@ export function Account() {
     <div className="account-menu-links">{accountLinks.map(([id, label, Icon]) =>
       <NavLink key={id} to={'/account/' + id}><Icon size={17}/>{label}</NavLink>,
     )}</div>
-    </nav><section className="panel account-main"><div className="account-heading"><h2>{title}</h2><Link className="back-link" to="/cars">Browse Cars <ArrowRight size={15}/></Link></div>
+    </nav><section className="panel account-main"><div className="account-heading"><h2>{title}</h2>{section === 'settings' || section === 'history'
+      ? <Link className="back-link" to="/"><ArrowLeft size={16}/> Home</Link>
+      : <Link className="back-link" to="/account/settings"><ArrowLeft size={16}/> Settings</Link>}</div>
     {(bookings.loading || bookings.error) && <ResourceStatus resource={bookings}/>}
     {section === 'active' && bookings.data && (active.length ? active.map(booking => <ActiveRental key={booking.id} booking={booking}/>) : <p className="empty">You have no current or upcoming rentals.</p>)}
     {section === 'history' && bookings.data && <>

@@ -59,13 +59,13 @@ function Header() {
   return <header className="header site-header">
     <div className="wrap navbar">
       <Logo/>
-      <button className="mobile-menu-toggle" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={24}/></button>
+      <button className="mobile-menu-toggle" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={24} aria-hidden="true"/></button>
       <nav aria-label="Main navigation">{navigation}</nav>
       <div className="nav-actions">{accountActions}</div>
     </div>
     <dialog id="mobile-navigation" className="mobile-nav-drawer" aria-label="Site menu" ref={drawer} onCancel={event => { event.preventDefault(); setMenuOpen(false) }} onClick={event => { if (event.target === event.currentTarget) setMenuOpen(false) }}>
       <div className="mobile-nav-content">
-        <div className="mobile-nav-heading" onClick={event => { if (event.target.closest('a')) setMenuOpen(false) }}><Logo/><button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)}><X size={22}/></button></div>
+        <div className="mobile-nav-heading" onClick={event => { if (event.target.closest('a')) setMenuOpen(false) }}><Logo/><button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)}><X size={22} aria-hidden="true"/></button></div>
         {dashboard && <div className="mobile-dashboard-links">
           <strong>{dashboard.title} Dashboard</strong>
           <DashboardLinks {...dashboard} onNavigate={() => setMenuOpen(false)}/>
