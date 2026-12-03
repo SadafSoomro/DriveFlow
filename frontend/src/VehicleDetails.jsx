@@ -1,3 +1,4 @@
+import { PickupDateField } from './AvailabilityFilter'
 import React, { useContext, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Building2, CalendarDays, CarFront, Check, Heart, ChevronLeft, ChevronRight, FileText, Fuel, Headset, House, Images, Info, LockKeyhole, Luggage, MapPin, Maximize, MessageCircle, Settings, ShieldCheck, Star, Store, Users } from 'lucide-react'
@@ -113,6 +114,10 @@ function BookingPanel({ car, params }) {
   const estimate = ready && pickupArea && dropoffArea ? tripFare({ pickup, dropoff:destination,pickupArea,dropoffArea,car,...tripSchedule(trip==='between'?date:undefined) }).amount : null
   function submit(event) {
     event.preventDefault()
+    if (trip === 'between' && (!Number.isFinite(Date.parse(date)) || date < pakistanDate())) {
+      setFeedback('Choose today or a future pickup date.')
+      return
+    }
     if (!ready || !pickupArea || !dropoffArea) {
       setFeedback('Choose your pickup and drop-off areas to continue.')
       return
@@ -139,7 +144,7 @@ function BookingPanel({ car, params }) {
         const area=event.target.value;setPickupArea(area);if(trip==='within' && area===dropoffArea)setDropoffArea('')
       }}><option value="">Select pickup area</option>{rentalAreas[pickup]?.map(area=><option key={area}>{area}</option>)}</select></label>
       <label><span><MapPin size={18}/>Drop-off Location</span><select value={dropoffArea} required onChange={event=>setDropoffArea(event.target.value)}><option value="">Select destination area</option>{rentalAreas[destination]?.filter(area=>trip!=='within'||area!==pickupArea).map(area=><option key={area}>{area}</option>)}</select></label>
-      {trip==='between' && <label><span><CalendarDays size={18}/>Pickup Date</span><input type="date" value={date} min={pakistanDate()} required onChange={event=>setDate(event.target.value)}/></label>}
+      {trip==='between' && <PickupDateField value={date} onChange={setDate}/>}
       <div className={'vehicle-driver'+(ready?'':' unavailable')}>{ready?<Check size={17}/>:<Info size={17}/>} {ready ? 'Driver included in all bookings' : 'This trip is currently unavailable'}</div>
       <div className="vehicle-estimate"><span>{estimate===null?'Daily rate':'Estimated trip fare'}</span><span><strong>PKR {money(estimate ?? car.price)}</strong>{estimate===null?' / day':''}</span></div>
       {feedback && <p className="page-error" role="alert">{feedback}</p>}

@@ -2432,3 +2432,30 @@ html:has(.availability-picker[open]) { overflow: hidden; }
 .checkout-card-content .embedded-card { min-width: 0; }
 .checkout-card-content .embedded-card-loading { min-height: 72px; }
 .checkout-card-content iframe { max-width: 100%; }
+
+.pickup-date-field { min-width: 0; font-size: 13px; font-weight: 700; }
+.pickup-date-field .trip-field-label { display: flex; align-items: center; gap: 5px; }
+.pickup-date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  margin-top: 4px;
+  padding: 0 7px;
+  border: 1px solid #dce5f2;
+  border-radius: 8px;
+  background: #f9fbfe;
+  color: #10213d;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.pickup-date-trigger > span { width: auto; }
+.pickup-date-trigger > svg { transform: rotate(90deg); }
+.vehicle-booking-form .pickup-date-field { margin-bottom: 12px; }
+@media (max-width: 760px) {
+  .pickup-date-trigger { min-height: 36px; }
+}

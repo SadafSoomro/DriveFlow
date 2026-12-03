@@ -1,3 +1,4 @@
+import { PickupDateField } from './AvailabilityFilter'
 import React, { useContext, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { loadStripe } from '@stripe/stripe-js/pure'
@@ -212,7 +213,7 @@ function Checkout({ car, params }) {
           })}
           {withinCity ? <label className="compact-wide">Rental Duration<select name="duration" value={hourlyRide ? details.duration : '24'} onChange={update} disabled={!hourlyRide}>
             {(hourlyRide ? [1,2,3,4,6,8,12,24] : [24]).map(hours => <option key={hours} value={hours}>{hours} {hours === 1 ? 'Hour' : 'Hours'}</option>)}
-          </select></label> : <label className="compact-wide">Pickup Date<input name="start" type="date" min={pakistanDate()} required value={details.start} onChange={update}/></label>}
+          </select></label> : <PickupDateField className="compact-wide" value={details.start} onChange={value => update({ target: { name: 'start', value } })}/>}
         </div>
         <div className="compact-extras"><details>
           <summary><ClipboardList size={16}/> <span>Special Requests <small>(Optional)</small></span><ChevronDown size={16}/></summary>

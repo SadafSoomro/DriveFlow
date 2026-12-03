@@ -10,6 +10,57 @@ const formatTime = time => {
   return (hours % 12 || 12) + ':' + String(minutes).padStart(2, '0') + (hours < 12 ? ' AM' : ' PM')
 }
 
+function DateCalendar({ month, minDate, changeMonth, selectedDate, onSelect }) {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const firstDay = new Date(Date.UTC(year, monthNumber - 1, 1))
+  const dayCount = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
+  return <>
+            <div className="availability-month">
+              <button type="button" aria-label="Previous month" disabled={month <= minDate.slice(0, 7)} onClick={() => changeMonth(-1)}><ChevronLeft size={19}/></button>
+              <strong aria-live="polite">{displayMonth.format(firstDay)}</strong>
+              <button type="button" aria-label="Next month" onClick={() => changeMonth(1)}><ChevronRight size={19}/></button>
+            </div>
+            <div className="availability-calendar">
+              {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day => <span key={day}>{day}</span>)}
+              {Array.from({ length: firstDay.getUTCDay() }, (_, index) => <span key={'gap-' + index} aria-hidden="true"/>)}
+              {Array.from({ length: dayCount }, (_, index) => {
+                const day = new Date(Date.UTC(year, monthNumber - 1, index + 1))
+                const key = dateKey(day)
+                return <button key={key} type="button" aria-label={displayDate.format(day)} aria-pressed={key === selectedDate} disabled={key < minDate} onClick={() => {
+                  onSelect(key)
+                }}>{index + 1}</button>
+              })}
+            </div>
+  </>
+}
+
+export function PickupDateField({ value, onChange, className = '' }) {
+  const dialog = useRef(null)
+  const minDate = pakistanDate()
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value || '') && Number.isFinite(Date.parse(value))
+  const formatted = valid ? displayDate.format(new Date(value + 'T00:00:00Z')) : 'Select date'
+  const [month, setMonth] = useState(minDate.slice(0, 7))
+  function move(by) {
+    const [year, current] = month.split('-').map(Number)
+    setMonth(dateKey(new Date(Date.UTC(year,current - 1 + by,1))).slice(0,7))
+  }
+  return <div className={'pickup-date-field ' + className}>
+    <span className="trip-field-label"><CalendarDays size={15} aria-hidden="true"/> Pickup Date</span>
+    <button className="pickup-date-trigger" type="button" aria-label={'Pickup Date: ' + formatted} aria-haspopup="dialog" onClick={() => {
+      setMonth((valid && value >= minDate ? value : minDate).slice(0,7))
+      dialog.current.showModal()
+    }}><span>{formatted}</span><ChevronRight size={15} aria-hidden="true"/></button>
+    <dialog className="availability-picker" aria-label="Choose pickup date" ref={dialog} onClick={event => {
+      if (event.target === event.currentTarget) dialog.current.close()
+    }}>
+      <div className="availability-picker-body">
+        <header><strong>Pickup Date</strong><button type="button" aria-label="Close picker" onClick={() => dialog.current.close()}><X size={20}/></button></header>
+        <DateCalendar month={month} minDate={minDate} changeMonth={move} selectedDate={value} onSelect={date => { onChange(date); dialog.current.close() }}/>
+      </div>
+    </dialog>
+  </div>
+}
+
 export function AvailabilityFilter({ date, time, onApply }) {
   const minDate = pakistanDate()
   const [selectedDate, setSelectedDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(date || '') && Number.isFinite(Date.parse(date)) && date >= minDate ? date : pakistanDate(1))
@@ -19,9 +70,6 @@ export function AvailabilityFilter({ date, time, onApply }) {
   const [hours, setHours] = useState('')
   const [minutes, setMinutes] = useState('')
   const dialog = useRef(null)
-  const [year, monthNumber] = month.split('-').map(Number)
-  const firstDay = new Date(Date.UTC(year, monthNumber - 1, 1))
-  const dayCount = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
   const validTime = /^\d{1,2}$/.test(hours) && /^\d{1,2}$/.test(minutes) && Number(hours) < 24 && Number(minutes) < 60
 
   function openPicker(kind) {
@@ -50,23 +98,7 @@ export function AvailabilityFilter({ date, time, onApply }) {
         <div className="availability-picker-body">
           <header><strong>{picker === 'date' ? 'Pickup date' : 'Pickup time (PKT)'}</strong><button type="button" aria-label="Close picker" onClick={() => dialog.current.close()}><X size={20}/></button></header>
           {picker === 'date' ? <>
-            <div className="availability-month">
-              <button type="button" aria-label="Previous month" disabled={month <= minDate.slice(0, 7)} onClick={() => changeMonth(-1)}><ChevronLeft size={19}/></button>
-              <strong aria-live="polite">{displayMonth.format(firstDay)}</strong>
-              <button type="button" aria-label="Next month" onClick={() => changeMonth(1)}><ChevronRight size={19}/></button>
-            </div>
-            <div className="availability-calendar">
-              {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day => <span key={day}>{day}</span>)}
-              {Array.from({ length: firstDay.getUTCDay() }, (_, index) => <span key={'gap-' + index} aria-hidden="true"/>)}
-              {Array.from({ length: dayCount }, (_, index) => {
-                const day = new Date(Date.UTC(year, monthNumber - 1, index + 1))
-                const key = dateKey(day)
-                return <button key={key} type="button" aria-label={displayDate.format(day)} aria-pressed={key === selectedDate} disabled={key < minDate} onClick={() => {
-                  setSelectedDate(key)
-                  dialog.current.close()
-                }}>{index + 1}</button>
-              })}
-            </div>
+            <DateCalendar {...{month, minDate, changeMonth}} selectedDate={selectedDate} onSelect={key => { setSelectedDate(key); dialog.current.close() }}/>
           </> : <>
             <div className="availability-time">
               <label>Hour (0–23)<input type="text" inputMode="numeric" maxLength={2} value={hours} onChange={event => setHours(event.target.value.replace(/\D/g, ''))}/></label>

@@ -1,4 +1,4 @@
-import { AvailabilityFilter } from './AvailabilityFilter'
+import { AvailabilityFilter, PickupDateField } from './AvailabilityFilter'
 import { imageUrl } from './images'
 import { VehicleDetails } from './VehicleDetails'
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
@@ -189,7 +189,7 @@ function SearchBox({ onTripChange }) {
         setDropoffArea('')
       }}/>}
       <TripSelect label="Drop-off Area" icon={MapPin} name="dropoffArea" value={dropoffArea} options={rentalAreas[returnCity].filter(area=>!within||area!==pickupArea)} placeholder="Select area" required onChange={setDropoffArea}/>
-      {!within && <label className="search-field trip-date"><span className="trip-field-label"><CalendarDays size={15} aria-hidden="true"/>Pickup Date</span><input name="start" type="date" min={pakistanDate()} value={pickupDate} onChange={event=>setPickupDate(event.target.value)} required/></label>}
+      {!within && <PickupDateField className="search-field trip-date" value={pickupDate} onChange={value => { setPickupDate(value); setEdited(true) }}/>}
       <TripSelect label="Category" icon={Tag} name="category" value={searchCategory} options={categories.map(([name])=>name)} onChange={setSearchCategory}/>
       <span className="vendor-note"><CheckCircle2 size={16}/> All rentals include a driver</span>
       <button className="button search-button"><Search size={19}/>Search Cars</button>
