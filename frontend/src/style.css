@@ -2459,3 +2459,37 @@ html:has(.availability-picker[open]) { overflow: hidden; }
 @media (max-width: 760px) {
   .pickup-date-trigger { min-height: 36px; }
 }
+
+.home-chat-launcher {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.home-chat-launcher > svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .home-chat-widget {
+    right: 12px;
+    bottom: 12px;
+    right: calc(12px + env(safe-area-inset-right,0px));
+    bottom: calc(12px + env(safe-area-inset-bottom,0px));
+    max-width: calc(100% - 24px - env(safe-area-inset-right,0px) - env(safe-area-inset-left,0px));
+  }
+  .home-chat-launcher { width: 52px; height: 52px; }
+  .home-chat-panel {
+    width: min(420px,calc(100vw - 24px - env(safe-area-inset-right,0px) - env(safe-area-inset-left,0px)));
+    max-height: calc(100dvh - 84px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  }
+}
+@media (hover: none) {
+  .home-chat-launcher:hover { transform: none; }
+}
