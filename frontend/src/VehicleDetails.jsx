@@ -108,8 +108,6 @@ function BookingPanel({ car, params }) {
   const [pickupArea,setPickupArea] = useState(rentalAreas[pickup]?.includes(params.get('pickupArea')) ? params.get('pickupArea') : '')
   const [dropoffArea,setDropoffArea] = useState(rentalAreas[destination]?.includes(params.get('dropoffArea')) && (trip !== 'within' || params.get('dropoffArea') !== pickupArea) ? params.get('dropoffArea') : '')
   const [date,setDate] = useState(params.get('start') || pakistanDate(1))
-  const [bookingOpen, setBookingOpen] = useState(false)
-  const booking = useRef(null)
   const [feedback,setFeedback] = useState('')
   const ready = car.driverDailyRate > 0 && supported.includes(trip)
   const estimate = ready && pickupArea && dropoffArea ? tripFare({ pickup, dropoff:destination,pickupArea,dropoffArea,car,...tripSchedule(trip==='between'?date:undefined) }).amount : null
@@ -119,18 +117,14 @@ function BookingPanel({ car, params }) {
       setFeedback('Choose your pickup and drop-off areas to continue.')
       return
     }
-    const next = new URLSearchParams({ pickup, return:destination, pickupArea, dropoffArea, ...(trip==='between'?{start:date}:withinOnly?{tripType:'within'}:{}) })
-    navigate('/booking/'+car.id+'?'+next)
+    navigate(bookingPath)
   }
-  function openBooking() {
-    setBookingOpen(true)
-    requestAnimationFrame(() => {
-      booking.current?.focus({ preventScroll: true })
-      booking.current?.scrollIntoView({ block: 'start' })
-    })
-  }
+  const next = new URLSearchParams({ pickup, return: destination, pickupArea, dropoffArea })
+  if (trip === 'between') next.set('start', date)
+  if (withinOnly) next.set('tripType', 'within')
+  const bookingPath = '/booking/' + car.id + '?' + next
   return <>
-    <aside className="vehicle-booking" id="vehicle-booking" ref={booking} tabIndex={-1} data-expanded={bookingOpen}>
+    <aside className="vehicle-booking">
     <div className="vehicle-booking-banner"><CalendarDays size={20}/> Book This Car</div>
     <form onSubmit={submit} className="vehicle-booking-form">
       <p className="vehicle-rate-label">Starting from</p><p className="vehicle-rate"><strong>PKR {money(car.price)}</strong> / day</p>
@@ -153,10 +147,10 @@ function BookingPanel({ car, params }) {
       <p className="vehicle-booking-footer"><LockKeyhole size={16}/> Secure checkout</p>
     </form>
     </aside>
-    {!bookingOpen && <div className="vehicle-mobile-booking">
+    <div className="vehicle-mobile-booking">
       <span><strong>PKR {money(car.price)}</strong> / day</span>
-      <button type="button" className="button" aria-controls="vehicle-booking" aria-expanded={bookingOpen} disabled={!ready} onClick={openBooking}>Book Now <ArrowRight size={18}/></button>
-    </div>}
+      <button type="button" className="button" disabled={!ready} onClick={() => navigate(bookingPath)}>Book Now <ArrowRight size={18}/></button>
+    </div>
   </>
 }
 
