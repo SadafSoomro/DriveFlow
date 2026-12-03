@@ -151,7 +151,7 @@ function Checkout({ car, params }) {
   const validDates = (withinCity || (Boolean(details.start) && details.start >= pakistanDate())) && rentalTimestamp(schedule.start, schedule.startTime) > Date.now()
   const validRoute = rentalAreas[details.pickup]?.includes(details.pickupArea) && rentalAreas[details.dropoff]?.includes(details.dropoffArea) && (!withinCity || details.pickupArea !== details.dropoffArea)
   const valid = validDates && validRoute && supported && car.driverDailyRate > 0
-  const fare = applyTripDiscount(tripFare({ ...details, ...schedule, car, days }), rewards.data?.coupons.find(item => item.code === coupon && item.available))
+  const fare = applyTripDiscount(tripFare({ ...details, ...schedule, car, days }), rewards.data?.coupons.find(item => item.code === coupon.trim().toUpperCase() && item.available))
   const booking = { ...details, ...schedule, car, days, fare, coupon, driverCharge: fare.driver, fee: fare.fee, amount: fare.amount }
   const complete = documentTypes.every(([kind]) => [...(documents.data || []), ...saved].some(doc => doc.kind === kind))
   function update(event) {
@@ -183,10 +183,6 @@ function Checkout({ car, params }) {
     })
   }
   const [title, StepIcon] = [['Rental Details', CarFront], ['Upload CNIC', ShieldCheck], ['Payment', CreditCard]][stage]
-  const extras = <CheckoutExtras {...{ coupon, details, rewards, update }} disabled={action.busy || Boolean(cardCheckout)} onCoupon={value => {
-    setCoupon(value)
-    setRequestId(crypto.randomUUID())
-  }}/>
   return <main className="booking-status-page compact-booking-page"><div className="wrap checkout booking-status-wrap">
     {stage === 0 && <Link className="back-link flow-back-link" to={'/cars/' + car.id + (params.size ? '?' + params : '')}><ArrowLeft size={17}/> Car Details</Link>}
     <Progress stage={stage} withinCity={withinCity}/>
@@ -218,7 +214,10 @@ function Checkout({ car, params }) {
             {(hourlyRide ? [1,2,3,4,6,8,12,24] : [24]).map(hours => <option key={hours} value={hours}>{hours} {hours === 1 ? 'Hour' : 'Hours'}</option>)}
           </select></label> : <label className="compact-wide">Pickup Date<input name="start" type="date" min={pakistanDate()} required value={details.start} onChange={update}/></label>}
         </div>
-        {extras}
+        <div className="compact-extras"><details>
+          <summary><ClipboardList size={16}/> <span>Special Requests <small>(Optional)</small></span><ChevronDown size={16}/></summary>
+          <label>Requests for your vendor<textarea name="specialRequests" rows={3} maxLength={500} value={details.specialRequests} onChange={update} placeholder="Extra luggage, child seat, or other requirements"/></label>
+        </details></div>
         {!supported && <p className="page-error" role="alert">Choose a trip type supported by this vendor.</p>}
         {car.driverDailyRate <= 0 && <p className="page-error" role="alert">A driver is unavailable for this car.</p>}
         {!validDates && <p className="page-error" role="alert">{withinCity ? 'Pickup time expired. Refresh to see the next pickup window.' : 'Choose today or a future pickup date.'}</p>}
@@ -240,7 +239,13 @@ function Checkout({ car, params }) {
         <ActionNotice action={action}/>
         {paymentMethod === 'card' && action.busy && !cardCheckout && <CardFormLoading/>}
         {cardCheckout && <EmbeddedCardForm checkout={cardCheckout}/>}
-        {extras}
+        <div className="compact-extras"><details>
+          <summary><Tag size={16}/> <span>Coupon <small>(Optional)</small></span><ChevronDown size={16}/></summary>
+          <label>Coupon code<input name="coupon" value={coupon} maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Enter coupon code" disabled={action.busy || Boolean(cardCheckout)} onChange={event => {
+            setCoupon(event.target.value)
+            setRequestId(crypto.randomUUID())
+          }}/></label>
+        </details></div>
         <div className="compact-total"><span>Estimated Total</span><strong>PKR {money(booking.amount)}</strong></div>
         <div className="checkout-actions compact-split-actions">
           {cardCheckout ? <button className="button muted" disabled={action.busy} onClick={closeCardCheckout}>Cancel Card Checkout</button> : <>
@@ -252,22 +257,6 @@ function Checkout({ car, params }) {
       </section>}
     </article>
   </div></main>
-}
-
-function CheckoutExtras({ coupon, details, rewards, disabled, update, onCoupon }) {
-  return <div className="compact-extras">
-    <details>
-      <summary><Tag size={16}/> <span>Coupon <small>(Optional)</small></span><ChevronDown size={16}/></summary>
-      <label>Available coupons<select value={coupon} disabled={disabled} onChange={event => onCoupon(event.target.value)}>
-        <option value="">No coupon</option>
-        {rewards.data?.coupons.filter(item => item.available).map(item => <option key={item.code} value={item.code}>{item.code} ? {item.percent}% off vehicle fare</option>)}
-      </select></label>
-    </details>
-    <details>
-      <summary><ClipboardList size={16}/> <span>Special Requests <small>(Optional)</small></span><ChevronDown size={16}/></summary>
-      <label>Requests for your vendor<textarea name="specialRequests" rows={3} maxLength={500} value={details.specialRequests} disabled={disabled} onChange={update} placeholder="Extra luggage, child seat, or other requirements"/></label>
-    </details>
-  </div>
 }
 
 function CardFormLoading() {
